@@ -1,0 +1,439 @@
+<!DOCTYPE html>
+<html lang="en" class="is-loading">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Abhijith Aravind — Graphic Designer, Visual Designer &amp; 3D Artist</title>
+  <meta
+    name="description"
+    content="Immersive 3D creative portfolio of Abhijith Aravind — Graphic Designer, Visual Designer, and 3D Artist showcasing posters, clay sculptures, portraits, Maya 3D renders, and motion graphics."
+  />
+  <link rel="stylesheet" href="./styles/tokens.css" />
+  <link rel="stylesheet" href="./styles/base.css" />
+  <link rel="stylesheet" href="./styles/loader.css" />
+  <link rel="stylesheet" href="./styles/sections.css" />
+  <link rel="stylesheet" href="./styles/modals.css" />
+</head>
+<body class="is-loading">
+  <a class="skip-link" href="#main-content">Skip to main content</a>
+
+  <!-- Full-Viewport Continuous WebGL Stage (Three.js + GLSL Fluid Shader + ScrollTrigger) -->
+  <canvas id="webgl-stage" aria-hidden="true"></canvas>
+
+  <!-- Cinematic Blended Portrait Loading Screen (No Enter Button, Full Proportions + Greyscale Blend) -->
+  <div id="face-loader" class="face-loader" role="status" aria-live="polite" aria-label="Loading Abhijith Aravind portfolio">
+    <div id="loader-atmosphere" class="loader-atmosphere" aria-hidden="true"></div>
+    <canvas id="loader-particles" class="loader-particles" aria-hidden="true"></canvas>
+
+    <div id="loader-portrait-rig" class="loader-portrait-rig">
+      <div class="loader-portrait-stage">
+        <img
+          class="loader-portrait-img"
+          src="./assets/portfolio/portrait-studio.jpg"
+          alt="Abhijith Aravind portrait"
+        />
+      </div>
+    </div>
+    <div class="loader-portrait-scrim" aria-hidden="true"></div>
+
+    <div class="loader-stage">
+      <div class="loader-identity">
+        <p class="loader-kicker">CREATIVE PORTFOLIO</p>
+        <h1 class="loader-name">ABHIJITH ARAVIND</h1>
+        <p class="loader-role">Graphic Designer · Visual Designer · 3D Artist</p>
+      </div>
+
+      <div class="loader-meter">
+        <div class="loader-meter-meta">
+          <span>INITIALIZING EXPERIENCE</span>
+          <span id="loader-percent" class="loader-percent">000</span>
+        </div>
+        <div class="loader-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-label="Loading progress">
+          <div id="loader-fill" class="loader-fill"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Right-Edge Vertical Scroll Progress Rail -->
+  <div class="scroll-progress-rail" aria-hidden="true">
+    <div id="scroll-progress-fill" class="scroll-progress-fill"></div>
+  </div>
+
+  <!-- Precision Atelier Cursor Indicator (Desktop fine pointer only) -->
+  <div id="atelier-cursor" class="atelier-cursor" aria-hidden="true">
+    <span id="atelier-cursor-label" class="atelier-cursor-label">VIEW</span>
+  </div>
+
+  <!-- Minimal Architectural Top Bar -->
+  <header class="site-header">
+    <nav class="container nav-inner" aria-label="Primary navigation">
+      <a class="brand-mark" href="#home">
+        <span class="brand-dot" aria-hidden="true"></span>
+        <span>ABHIJITH ARAVIND</span>
+      </a>
+
+      <div class="nav-right">
+        <ul class="nav-inline-links">
+          <li><a class="nav-link" href="#about">About</a></li>
+          <li><a class="nav-link" href="#showcase">Showcase</a></li>
+          <li><a class="nav-link" href="#projects">Projects</a></li>
+          <li><a class="nav-link" href="#skills">Capabilities</a></li>
+          <li><a class="nav-link" href="#contact">Contact</a></li>
+        </ul>
+
+        <a class="pill-btn nav-talk-pill" href="#contact">
+          <span>Let's Talk</span>
+          <span class="pill-indicator" aria-hidden="true"></span>
+        </a>
+
+        <button
+          id="menu-toggle-btn"
+          type="button"
+          class="menu-toggle-btn"
+          aria-expanded="false"
+          aria-controls="menu-overlay"
+        >
+          <span class="menu-toggle-text">Menu</span>
+          <span class="menu-dots" aria-hidden="true"><span></span><span></span></span>
+        </button>
+      </div>
+    </nav>
+  </header>
+
+  <!-- Full-Screen Gradient Menu Overlay -->
+  <div id="menu-overlay" class="menu-overlay" role="dialog" aria-modal="true" aria-hidden="true" aria-label="Portfolio navigation menu">
+    <div class="menu-overlay-grid">
+      <ul class="menu-nav-list">
+        <li class="menu-nav-item">
+          <a href="#home"><span class="menu-item-label">Home</span><span class="menu-item-arrow" aria-hidden="true">→</span></a>
+        </li>
+        <li class="menu-nav-item">
+          <a href="#about"><span class="menu-item-label">About</span><span class="menu-item-arrow" aria-hidden="true">→</span></a>
+        </li>
+        <li class="menu-nav-item">
+          <a href="#showcase"><span class="menu-item-label">Creative Showcase</span><span class="menu-item-arrow" aria-hidden="true">→</span></a>
+        </li>
+        <li class="menu-nav-item">
+          <a href="#projects"><span class="menu-item-label">Projects</span><span class="menu-item-arrow" aria-hidden="true">→</span></a>
+        </li>
+        <li class="menu-nav-item">
+          <a href="#skills"><span class="menu-item-label">Skills &amp; Capabilities</span><span class="menu-item-arrow" aria-hidden="true">→</span></a>
+        </li>
+        <li class="menu-nav-item">
+          <a href="#experience"><span class="menu-item-label">Experience &amp; Background</span><span class="menu-item-arrow" aria-hidden="true">→</span></a>
+        </li>
+        <li class="menu-nav-item">
+          <a href="#contact"><span class="menu-item-label">Contact</span><span class="menu-item-arrow" aria-hidden="true">→</span></a>
+        </li>
+      </ul>
+
+      <aside id="menu-aside-info" class="menu-aside"></aside>
+    </div>
+  </div>
+
+  <!-- Continuous Vertical Colour-Flow Journey: Hero -> About -> Creative Showcase -> Projects -> Skills -> Experience -> Contact -->
+  <main id="main-content">
+    <!-- Hero -->
+    <section id="home" class="hero-track surface-vibrant">
+      <div class="hero-section">
+        <div class="container hero-shell">
+          <div class="hero-top-band">
+            <div class="hero-title-col">
+              <div class="hero-kicker hero-anim">
+                <span class="hero-edition-badge">ATELIER</span>
+                <span>BVA SCULPTURE · DIGITAL ART · 3D &amp; MOTION</span>
+              </div>
+
+              <h2 class="hero-title hero-anim">
+                <span class="hero-title-line hero-line-top">ABHIJITH</span>
+                <span class="hero-title-line hero-line-bottom hero-title-offset hero-title-accent">ARAVIND</span>
+              </h2>
+            </div>
+
+            <div class="hero-side hero-anim">
+              <span class="hero-dual-tag">ARTIST + TECHNOLOGIST</span>
+              <p class="hero-identity">Graphic Designer · Visual Designer · 3D Artist</p>
+              <p id="hero-summary-text" class="hero-summary"></p>
+              <div class="hero-actions">
+                <a class="pill-btn pill-btn--accent" href="#showcase">
+                  <span>Explore Work</span>
+                  <span class="pill-indicator" aria-hidden="true"></span>
+                </a>
+                <a class="pill-btn" href="#about">
+                  <span>About &amp; Monograph</span>
+                  <span class="pill-indicator" aria-hidden="true"></span>
+                </a>
+              </div>
+            </div>
+          </div>
+
+          <div class="hero-stage-frame" aria-hidden="true">
+            <span class="stage-corner stage-corner--tl">+</span>
+            <span class="stage-corner stage-corner--tr">+</span>
+            <span class="stage-corner stage-corner--bl">+</span>
+            <span class="stage-corner stage-corner--br">+</span>
+            <span class="stage-caption">INTERACTIVE 3D INSTALLATION · MOVE CURSOR</span>
+          </div>
+
+          <a class="hero-scroll-bar" href="#about" aria-label="Scroll to About Me">
+            <span class="reg-plus" aria-hidden="true">+</span>
+            <span class="reg-plus" aria-hidden="true">+</span>
+            <span class="hero-scroll-label">SCROLL TO EXPLORE</span>
+            <span class="reg-plus" aria-hidden="true">+</span>
+            <span class="reg-plus" aria-hidden="true">+</span>
+          </a>
+        </div>
+      </div>
+    </section>
+
+    <!-- Introduction / About -->
+    <section id="about" class="section about-section surface-warm-light">
+      <div class="container">
+        <header class="section-header gsap-reveal">
+          <div>
+            <span class="section-eyebrow">Artist + Technologist</span>
+            <h2 class="section-title">About Me</h2>
+          </div>
+          <div class="section-header-aside">
+            <p class="section-lead">Fine Arts Sculpture Foundation · Digital &amp; 3D Visual Craft</p>
+          </div>
+        </header>
+
+        <div class="about-editorial">
+          <figure id="about-portrait-wrap" class="about-portrait-wrap gsap-reveal">
+            <img id="about-studio-img" src="./assets/portfolio/portrait-studio.jpg" alt="Abhijith Aravind studio portrait" loading="lazy" />
+            <figcaption class="about-portrait-caption">
+              <span>ABHIJITH ARAVIND</span>
+              <span>BVA SCULPTURE</span>
+            </figcaption>
+          </figure>
+
+          <div id="about-copy-col" class="about-copy-col gsap-reveal">
+            <div class="about-pillar-row">
+              <span class="atelier-pill">Artist · Form &amp; Typography</span>
+              <span class="atelier-pill atelier-pill--blue">Technologist · 3D &amp; Motion</span>
+            </div>
+            <p id="about-statement" class="about-statement"></p>
+            <p id="about-bio-text" class="about-bio"></p>
+
+            <div class="about-facts">
+              <div>
+                <span class="about-fact-label">Creative Interests</span>
+                <p id="about-interests-text" class="about-fact-value"></p>
+              </div>
+              <div>
+                <span class="about-fact-label">Languages</span>
+                <p id="about-languages-text" class="about-fact-value"></p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Creative Showcase (15 Works across 3 Strictly Separate Horizontal Galleries) -->
+    <section id="showcase" class="section showcase-section surface-vibrant">
+      <div class="container">
+        <header class="section-header gsap-reveal">
+          <div>
+            <span class="section-eyebrow">Exhibition Galleries</span>
+            <h2 class="section-title">Creative Showcase</h2>
+          </div>
+          <div class="section-header-aside">
+            <p class="section-lead">
+              Selected works · Posters, Clay Sculptures &amp; Portraits in separated horizontal galleries
+            </p>
+          </div>
+        </header>
+
+        <!-- Posters (6 Works — Strict Independent Collection) -->
+        <div id="posters-band" class="category-band">
+          <div class="band-header gsap-reveal">
+            <h3 class="band-title">Posters</h3>
+            <div class="band-meta">
+              <span class="band-count">6 Works</span>
+              <button id="posters-motion-toggle" type="button" class="motion-toggle" aria-pressed="false">Pause Motion</button>
+            </div>
+          </div>
+          <div id="posters-marquee" aria-label="Posters horizontal gallery"></div>
+        </div>
+
+        <!-- Sculptures (5 Works — Independent Collection Using Same Card System) -->
+        <div id="sculptures-band" class="category-band">
+          <div class="band-header gsap-reveal">
+            <h3 class="band-title">Sculptures</h3>
+            <div class="band-meta">
+              <span class="band-count">5 Works</span>
+              <button id="sculptures-motion-toggle" type="button" class="motion-toggle" aria-pressed="false">Pause Motion</button>
+            </div>
+          </div>
+          <div id="sculptures-marquee" aria-label="Sculptures horizontal gallery"></div>
+        </div>
+
+        <!-- Portraits & Sketches (4 Works) -->
+        <div id="portraits-band" class="category-band">
+          <div class="band-header gsap-reveal">
+            <h3 class="band-title">Traditional Portraits &amp; Sketches</h3>
+            <div class="band-meta">
+              <span class="band-count">4 Works</span>
+              <button id="portraits-motion-toggle" type="button" class="motion-toggle" aria-pressed="false">Pause Motion</button>
+            </div>
+          </div>
+          <div id="portraits-marquee" aria-label="Traditional portraits horizontal gallery"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Projects (14 Works: 3D Renders 6, Motion & Video Edits 8) -->
+    <section id="projects" class="section projects-section surface-vibrant">
+      <div class="container">
+        <header class="section-header gsap-reveal">
+          <div>
+            <span class="section-eyebrow">3D &amp; Motion Reel</span>
+            <h2 class="section-title">Projects</h2>
+          </div>
+          <div class="section-header-aside">
+            <p class="section-lead">
+              Autodesk Maya 3D renders, SaaS animations &amp; video editing reels
+            </p>
+          </div>
+        </header>
+
+        <!-- 3D Modelling, Fluid Simulation & Maya Renders (6 Works) -->
+        <div class="category-band">
+          <div class="band-header gsap-reveal">
+            <h3 class="band-title">3D Modelling, Fluid Simulation &amp; Maya Renders</h3>
+            <div class="band-meta">
+              <span class="band-count">6 Works</span>
+              <button id="renders-motion-toggle" type="button" class="motion-toggle" aria-pressed="false">Pause Motion</button>
+            </div>
+          </div>
+          <div id="renders-marquee" aria-label="Maya 3D renders horizontal gallery"></div>
+        </div>
+
+        <!-- Motion Graphics, SaaS Animations & Creative Edits (8 Works) -->
+        <div class="category-band">
+          <div class="band-header gsap-reveal">
+            <h3 class="band-title">Motion Graphics, SaaS Animations &amp; Video Editing</h3>
+            <div class="band-meta">
+              <span class="band-count">8 Works · Click to Play</span>
+              <button id="videos-motion-toggle" type="button" class="motion-toggle" aria-pressed="false">Pause Motion</button>
+            </div>
+          </div>
+          <div id="videos-marquee" aria-label="Motion graphics and video editing continuous reel"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Skills & Creative Capabilities -->
+    <section id="skills" class="section skills-section surface-sunlit-gradient">
+      <div class="container">
+        <header class="section-header gsap-reveal">
+          <div>
+            <span class="section-eyebrow">Atelier Production Stack</span>
+            <h2 class="section-title">Skills &amp; Creative Capabilities</h2>
+          </div>
+          <div class="section-header-aside">
+            <p class="section-lead">
+              Software Craft &amp; Visual Production Tools Across Print, 3D &amp; Motion
+            </p>
+          </div>
+        </header>
+
+        <div id="skills-rows" class="skills-rows"></div>
+      </div>
+    </section>
+
+    <!-- Experience & Background -->
+    <section id="experience" class="section experience-section surface-sunlit-gradient">
+      <div class="container">
+        <header class="section-header gsap-reveal">
+          <div>
+            <span class="section-eyebrow">Practice &amp; Formation</span>
+            <h2 class="section-title">Experience &amp; Background</h2>
+          </div>
+          <div class="section-header-aside">
+            <p class="section-lead">
+              Independent Creative Practice &amp; Fine Arts Sculpture Education
+            </p>
+          </div>
+        </header>
+
+        <div id="cred-rows" class="cred-rows"></div>
+      </div>
+    </section>
+
+    <!-- Contact Closing Experience -->
+    <section id="contact" class="section contact-section surface-vibrant">
+      <div class="container contact-stage">
+        <div class="gsap-reveal">
+          <span class="section-eyebrow">Closing Colophon</span>
+          <h2 class="contact-headline">
+            LET'S CREATE<br />SOMETHING <span>BOLD</span>.
+          </h2>
+          <p class="section-lead">
+            Abhijith Aravind — Graphic Designer, Visual Designer &amp; 3D Artist. Available for collaborative graphic design, 3D visualization, and motion projects.
+          </p>
+        </div>
+
+        <div id="contact-direct-list" class="contact-direct-list gsap-reveal"></div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <span>ABHIJITH ARAVIND · PORTFOLIO ARCHIVE</span>
+      <a class="pill-btn" href="#home">Back to Top ↑</a>
+    </div>
+  </footer>
+
+  <!-- Unified Artwork, 3D Render & Video Player Modal -->
+  <div
+    id="work-modal"
+    class="modal-backdrop"
+    role="dialog"
+    aria-modal="true"
+    aria-hidden="true"
+    aria-labelledby="modal-title"
+  >
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <span id="modal-category" class="modal-category">Category</span>
+        <button id="modal-close-btn" type="button" class="modal-close" aria-label="Close modal">×</button>
+      </div>
+
+      <div class="modal-body">
+        <div id="modal-stage" class="modal-stage"></div>
+
+        <div class="modal-info">
+          <h3 id="modal-title" class="modal-title">Project Title</h3>
+          <p id="modal-description" class="modal-description"></p>
+
+          <div class="modal-meta-block">
+            <span class="modal-meta-label">Tools / Software Used</span>
+            <p id="modal-tools" class="modal-meta-value"></p>
+          </div>
+
+          <div class="modal-actions">
+            <a
+              id="modal-behance-link"
+              class="pill-btn pill-btn--accent"
+              href="https://www.behance.net/abhijithcreates"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              OPEN ON BEHANCE ↗
+            </a>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="./vendor/gsap.min.js"></script>
+  <script src="./vendor/ScrollTrigger.min.js"></script>
+  <script type="module" src="./src/main.js"></script>
+</body>
+</html>

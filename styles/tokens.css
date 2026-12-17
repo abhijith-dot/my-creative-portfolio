@@ -1,0 +1,47 @@
+:root {
+  /* Signature Primary Colour System */
+  --color-racing-red: #D90429;
+  --color-racing-red-deep: #8A031A;
+  --color-racing-red-bright: #FF2448;
+
+  --color-egyptian-blue: #1034A6;
+  --color-egyptian-deep: #091E63;
+  --color-egyptian-bright: #2856EB;
+
+  --color-racing-yellow: #FFD500;
+  --color-racing-yellow-soft: #FFF1A8;
+
+  /* Supporting Contrast & Warm Tinted Neutrals (no pure black dominance) */
+  --color-ink-charcoal: #12131A;
+  --color-charcoal-mid: #282B36;
+  --color-warm-ivory: #FAF4EA;
+  --color-cream-blush: #FFF8EC;
+  --color-off-white: #FFFDF8;
+  --color-warm-grey: #D5D2CE;
+  --color-muted-grey: #6E717C;
+
+  /* Dynamic Section Surface Tokens */
+  --ink: var(--color-off-white);
+  --ink-secondary: rgba(255, 250, 240, 0.88);
+  --ink-muted: rgba(255, 246, 232, 0.7);
+  --hairline: rgba(255, 248, 236, 0.24);
+
+  /* SF Pro Typography System */
+  --font-display: 'SF Pro Display', -apple-system, BlinkMacSystemFont, 'SF Pro', system-ui, 'Helvetica Neue', Arial, sans-serif;
+  --font-text: 'SF Pro Text', -apple-system, BlinkMacSystemFont, 'SF Pro', system-ui, 'Helvetica Neue', Arial, sans-serif;
+  --font-rounded: 'SF Pro Rounded', 'SF Pro', -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+
+  /* Layout Rhythm */
+  --gutter: clamp(1.25rem, 5vw, 4.5rem);
+  --container-max: 1340px;
+  --nav-height: 82px;
+  --section-pad-y: clamp(5.5rem, 10vw, 9.5rem);
+  --radius-sm: 8px;
+  --radius-md: 16px;
+  --radius-lg: 24px;
+
+  /* Motion */
+  --ease-cinematic: cubic-bezier(0.16, 1, 0.3, 1);
+  --transition-fast: 220ms var(--ease-cinematic);
+  --transition-med: 460ms var(--ease-cinematic);
+}
