@@ -1,0 +1,9 @@
+# Exclude local development helpers and non-production files from Vercel uploads
+server.mjs
+start-portfolio.bat
+Behance_Portfolio_Visuals.docx
+Behance_Portfolio_Analysis_Report.md
+Red And White Modern Graphic Designer Resume*.pdf
+.git
+.gitignore
+node_modules
