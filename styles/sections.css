@@ -656,6 +656,7 @@
 .category-band {
   position: relative;
   z-index: 1;
+  contain: layout style;
   margin-top: clamp(3.75rem, 6.5vw, 5.75rem);
 }
 

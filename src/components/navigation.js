@@ -86,25 +86,39 @@ export function initNavigation() {
     });
   };
 
+  // Cache section top offsets to avoid forced layout reads during every scroll frame
+  let sectionTops = [];
+  let cachedDocHeight = 0;
+  let cachedWinHeight = window.innerHeight;
+
+  const measureSections = () => {
+    const sy = window.scrollY || window.pageYOffset || 0;
+    cachedWinHeight = window.innerHeight;
+    cachedDocHeight = document.documentElement.scrollHeight;
+    sectionTops = sections.map((sec) => ({
+      id: sec.id,
+      top: sec.getBoundingClientRect().top + sy
+    }));
+  };
+
   const syncActiveFromScroll = () => {
-    if (sections.length === 0) return;
-    if (document.body.classList.contains('is-loading') || window.scrollY < 40) {
-      updateActiveAnchor(sections[0].id);
+    if (sectionTops.length === 0) return;
+    const sy = window.scrollY || window.pageYOffset || 0;
+    if (document.body.classList.contains('is-loading') || sy < 40) {
+      updateActiveAnchor(sectionTops[0].id);
       return;
     }
 
-    const atBottom =
-      window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 28;
-    if (atBottom) {
-      updateActiveAnchor(sections[sections.length - 1].id);
+    if (cachedWinHeight + sy >= cachedDocHeight - 28) {
+      updateActiveAnchor(sectionTops[sectionTops.length - 1].id);
       return;
     }
 
-    const triggerOffset = Math.min(190, Math.round(window.innerHeight * 0.28));
-    let activeId = sections[0].id;
-    for (const sec of sections) {
-      if (sec.getBoundingClientRect().top <= triggerOffset) {
-        activeId = sec.id;
+    const triggerOffset = Math.min(190, Math.round(cachedWinHeight * 0.28));
+    let activeId = sectionTops[0].id;
+    for (let i = 0; i < sectionTops.length; i++) {
+      if (sectionTops[i].top - sy <= triggerOffset) {
+        activeId = sectionTops[i].id;
       } else {
         break;
       }
@@ -113,7 +127,8 @@ export function initNavigation() {
   };
 
   let ticking = false;
-  const onScrollOrResize = () => {
+  let resizeTimer = null;
+  const onScroll = () => {
     if (ticking) return;
     ticking = true;
     window.requestAnimationFrame(() => {
@@ -121,8 +136,22 @@ export function initNavigation() {
       ticking = false;
     });
   };
+  const onResize = () => {
+    if (resizeTimer) window.clearTimeout(resizeTimer);
+    resizeTimer = window.setTimeout(() => {
+      resizeTimer = null;
+      measureSections();
+      syncActiveFromScroll();
+    }, 120);
+  };
 
-  window.addEventListener('scroll', onScrollOrResize, { passive: true });
-  window.addEventListener('resize', onScrollOrResize, { passive: true });
+  measureSections();
+  window.addEventListener('load', () => {
+    measureSections();
+    syncActiveFromScroll();
+  });
+  window.addEventListener('orientationchange', onResize, { passive: true });
+  window.addEventListener('scroll', onScroll, { passive: true });
+  window.addEventListener('resize', onResize, { passive: true });
   syncActiveFromScroll();
 }

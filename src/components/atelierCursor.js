@@ -15,19 +15,26 @@ export function initAtelierCursor() {
   let curX = -100;
   let curY = -100;
   let visible = false;
+  let isHoveringCard = false;
   let rafId = null;
+  let lastTs = 0;
 
-  const tick = () => {
+  // Match CSS dimensions (14px default / 28px card hover) and use delta-time for 60–144 Hz parity
+  const tick = (now) => {
     rafId = null;
-    curX += (targetX - curX) * 0.22;
-    curY += (targetY - curY) * 0.22;
+    const dt = lastTs > 0 ? Math.min(Math.max((now - lastTs) / 1000, 0.001), 0.05) : 1 / 60;
+    lastTs = now;
+    const ease = 1 - Math.pow(1 - 0.22, dt * 60);
+    curX += (targetX - curX) * ease;
+    curY += (targetY - curY) * ease;
 
-    const halfW = cursorEl.offsetWidth * 0.5;
-    const halfH = cursorEl.offsetHeight * 0.5;
-    cursorEl.style.transform = `translate3d(${(curX - halfW).toFixed(1)}px, ${(curY - halfH).toFixed(1)}px, 0)`;
+    const half = isHoveringCard ? 14 : 7;
+    cursorEl.style.transform = `translate3d(${(curX - half).toFixed(1)}px, ${(curY - half).toFixed(1)}px, 0)`;
 
     if (Math.hypot(targetX - curX, targetY - curY) > 0.35) {
       rafId = requestAnimationFrame(tick);
+    } else {
+      lastTs = 0;
     }
   };
 
@@ -44,8 +51,11 @@ export function initAtelierCursor() {
         cursorEl.classList.add('is-visible');
       }
 
-      const card = e.target?.closest?.('.artwork-piece');
-      cursorEl.classList.toggle('is-card-hover', Boolean(card));
+      const card = Boolean(e.target?.closest?.('.artwork-piece'));
+      if (card !== isHoveringCard) {
+        isHoveringCard = card;
+        cursorEl.classList.toggle('is-card-hover', card);
+      }
 
       if (rafId === null) {
         rafId = requestAnimationFrame(tick);
