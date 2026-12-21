@@ -622,6 +622,14 @@
 }
 
 /* CREATIVE SHOWCASE & PROJECTS UNIFIED COLOURFUL EXHIBITION GALLERIES (Zero Horizontal Section Seams) */
+.showcase-section {
+  padding-bottom: clamp(1.75rem, 3vw, 2.75rem);
+}
+
+.projects-section {
+  padding-top: clamp(2.25rem, 3.8vw, 3.25rem);
+}
+
 .showcase-section::before {
   content: '';
   position: absolute;

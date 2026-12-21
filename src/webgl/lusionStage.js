@@ -113,62 +113,161 @@ function sampleChapter(progress) {
 }
 
 /**
- * Generates an offscreen Studio Area-Light Environment Map via PMREMGenerator
- * so physical materials catch crisp softbox reflections with zero network assets.
+ * Generates a high-fidelity feathered photographic Studio Softbox Environment Map
+ * via PMREMGenerator so curved glossy clearcoat surfaces catch smooth, continuous
+ * specular ribbons (Egyptian Blue, Racing Red, Racing Yellow, warm ivory) with zero network assets.
  */
+function createSoftboxTexture(coreHex, edgeHex) {
+  const c = document.createElement('canvas');
+  c.width = 256;
+  c.height = 256;
+  const ctx = c.getContext('2d');
+  const g = ctx.createRadialGradient(128, 128, 12, 128, 128, 128);
+  g.addColorStop(0, coreHex);
+  g.addColorStop(0.38, edgeHex);
+  g.addColorStop(0.75, 'rgba(0,0,0,0.08)');
+  g.addColorStop(1, 'rgba(0,0,0,0)');
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, 256, 256);
+  const tex = new THREE.CanvasTexture(c);
+  tex.needsUpdate = true;
+  return tex;
+}
+
+function createStripSoftboxTexture(colorHex, softHex) {
+  const c = document.createElement('canvas');
+  c.width = 256;
+  c.height = 256;
+  const ctx = c.getContext('2d');
+  ctx.clearRect(0, 0, 256, 256);
+  const v = ctx.createLinearGradient(0, 0, 0, 256);
+  v.addColorStop(0, 'rgba(0,0,0,0)');
+  v.addColorStop(0.22, softHex);
+  v.addColorStop(0.5, colorHex);
+  v.addColorStop(0.78, softHex);
+  v.addColorStop(1, 'rgba(0,0,0,0)');
+  ctx.fillStyle = v;
+  ctx.fillRect(0, 0, 256, 256);
+  ctx.globalCompositeOperation = 'destination-in';
+  const h = ctx.createLinearGradient(0, 0, 256, 0);
+  h.addColorStop(0, 'rgba(0,0,0,0)');
+  h.addColorStop(0.2, 'rgba(0,0,0,0.85)');
+  h.addColorStop(0.5, 'rgba(0,0,0,1)');
+  h.addColorStop(0.8, 'rgba(0,0,0,0.85)');
+  h.addColorStop(1, 'rgba(0,0,0,0)');
+  ctx.fillStyle = h;
+  ctx.fillRect(0, 0, 256, 256);
+  const tex = new THREE.CanvasTexture(c);
+  tex.needsUpdate = true;
+  return tex;
+}
+
 function createStudioEnvironment(renderer) {
   const pmrem = new THREE.PMREMGenerator(renderer);
   pmrem.compileEquirectangularShader();
 
   const envScene = new THREE.Scene();
-  envScene.background = new THREE.Color(0x090c1a);
+  envScene.background = new THREE.Color(0x080d22);
 
-  const shell = new THREE.Mesh(
-    new THREE.BoxGeometry(24, 18, 24),
-    new THREE.MeshBasicMaterial({ color: 0x0a0d1c, side: THREE.BackSide })
-  );
-  envScene.add(shell);
+  // Seamless studio cyclorama sphere with smooth vertical indigo-to-cobalt gradient
+  const domeMat = new THREE.ShaderMaterial({
+    side: THREE.BackSide,
+    depthWrite: false,
+    vertexShader: `
+      varying vec3 vDir;
+      void main() {
+        vDir = normalize(position);
+        gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+      }
+    `,
+    fragmentShader: `
+      varying vec3 vDir;
+      void main() {
+        float h = clamp(vDir.y * 0.5 + 0.5, 0.0, 1.0);
+        vec3 nadir = vec3(0.025, 0.048, 0.14);
+        vec3 horizon = vec3(0.065, 0.115, 0.28);
+        vec3 zenith = vec3(0.04, 0.075, 0.22);
+        vec3 col = mix(nadir, horizon, smoothstep(0.0, 0.48, h));
+        col = mix(col, zenith, smoothstep(0.52, 1.0, h));
+        gl_FragColor = vec4(col, 1.0);
+      }
+    `
+  });
+  const domeGeo = new THREE.SphereGeometry(22, 32, 20);
+  const dome = new THREE.Mesh(domeGeo, domeMat);
+  envScene.add(dome);
 
   const cards = [];
-  const addLightformer = (color, intensity, size, pos, rot) => {
-    const col = new THREE.Color(color).multiplyScalar(intensity);
-    const mesh = new THREE.Mesh(
-      new THREE.PlaneGeometry(size[0], size[1]),
-      new THREE.MeshBasicMaterial({ color: col, side: THREE.DoubleSide })
-    );
+  const textures = [];
+  const addSoftbox = (tex, tintHex, intensity, size, pos, rot) => {
+    textures.push(tex);
+    const col = new THREE.Color(tintHex).multiplyScalar(intensity);
+    const mat = new THREE.MeshBasicMaterial({
+      map: tex,
+      color: col,
+      transparent: true,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+      side: THREE.DoubleSide
+    });
+    const mesh = new THREE.Mesh(new THREE.PlaneGeometry(size[0], size[1]), mat);
     mesh.position.set(pos[0], pos[1], pos[2]);
     mesh.rotation.set(rot[0], rot[1], rot[2]);
     envScene.add(mesh);
     cards.push(mesh);
   };
 
-  // Overhead warm ivory key diffuser
-  addLightformer(0xfffdf8, 3.6, [14, 5.5], [0, 8.2, 2.0], [Math.PI / 2, 0, 0]);
-  // Molten Racing Yellow rim strip top-back
-  addLightformer(0xffd500, 3.1, [11, 3.5], [0, 6.2, -6.5], [0.65, 0, 0]);
-  // Egyptian Blue studio softbox left
-  addLightformer(0x1e4eff, 5.6, [8, 11], [-9.2, 1.0, 2.0], [0, Math.PI / 2, 0]);
-  // Racing Red tall strip reflector right
-  addLightformer(0xe60c32, 5.4, [7, 11], [9.2, 1.2, 2.4], [0, -Math.PI / 2, 0]);
-  // Soft warm cream side fill to refine contour transitions
-  addLightformer(0xfff4da, 1.4, [8, 6], [6.5, 5.2, 6.5], [0.4, -0.7, 0]);
-  // Warm slate-cobalt ground bounce card
-  addLightformer(0x283668, 2.4, [18, 14], [0, -7.8, 0], [-Math.PI / 2, 0, 0]);
+  // Overhead curved-feel warm ivory photographic key strip (silky longitudinal highlights)
+  addSoftbox(
+    createStripSoftboxTexture('#fffdf8', 'rgba(255,250,238,0.55)'),
+    0xfffdf8, 5.2, [18, 5.2], [0.0, 9.6, 2.5], [Math.PI / 2, 0, -0.18]
+  );
+  // Secondary angled front-left softbox diffuser for curvature-following gloss ribbons
+  addSoftbox(
+    createSoftboxTexture('#fffdf8', 'rgba(255,248,236,0.45)'),
+    0xfff9ee, 3.8, [10.5, 6.5], [-4.8, 5.8, 7.6], [0.55, 0.52, 0]
+  );
+  // Tall luminous Egyptian Blue studio strip left (#1034A6 family)
+  addSoftbox(
+    createStripSoftboxTexture('#2f64ff', 'rgba(16,52,166,0.6)'),
+    0x2052ec, 6.4, [6.5, 16.0], [-10.2, 0.6, 1.8], [0, Math.PI / 2, 0.08]
+  );
+  // Tall glossy Racing Red strip reflector right (#D90429 family)
+  addSoftbox(
+    createStripSoftboxTexture('#ff2448', 'rgba(217,4,41,0.58)'),
+    0xd90429, 6.0, [6.2, 16.0], [10.2, 0.8, 2.2], [0, -Math.PI / 2, -0.08]
+  );
+  // Crisp Racing Yellow back-rim accent strip (#FFD500)
+  addSoftbox(
+    createStripSoftboxTexture('#ffe047', 'rgba(255,213,0,0.48)'),
+    0xffd500, 4.4, [15.0, 3.0], [-1.0, 6.8, -8.5], [0.68, -0.1, 0]
+  );
+  // Subtle warm-ivory rear edge kicker for separation on dark-blue sections
+  addSoftbox(
+    createSoftboxTexture('#fffdf8', 'rgba(250,244,234,0.38)'),
+    0xfaf4ea, 2.4, [9.0, 5.0], [5.8, 4.4, -7.2], [0.35, -0.72, 0]
+  );
+  // Restrained Egyptian-cobalt lower bounce dish (prevents crushed black undersides)
+  addSoftbox(
+    createSoftboxTexture('#3458c4', 'rgba(16,52,166,0.35)'),
+    0x1e3ea8, 2.6, [22, 18], [0, -9.2, 0], [-Math.PI / 2, 0, 0]
+  );
 
-  const rt = pmrem.fromScene(envScene, 0.048);
-  shell.geometry.dispose();
-  shell.material.dispose();
+  const rt = pmrem.fromScene(envScene, 0.018);
+  domeGeo.dispose();
+  domeMat.dispose();
   cards.forEach((m) => {
     m.geometry.dispose();
     m.material.dispose();
   });
+  textures.forEach((t) => t.dispose());
   pmrem.dispose();
   return rt;
 }
 
 /**
- * Builds high-resolution seamless sculpted primitives (lathe cross-capsules,
- * cuffed open C-arcs, and spline-turned vessels) with smooth studio normals.
+ * Builds ultra-smooth high-resolution sculpted primitives (lathe cross-capsules,
+ * cuffed open C-arcs, and spline-turned vessels) with crisp specular continuity.
  */
 function buildArchetypeGeometries() {
   // Archetype A: Seamless Spline-Lathed Capsule Bar (eliminates cylinder/sphere seams)
@@ -185,18 +284,19 @@ function buildArchetypeGeometries() {
     new THREE.Vector2(0.115, 0.655),
     new THREE.Vector2(0.0, 0.68)
   ]);
-  const capsuleBar = new THREE.LatheGeometry(capsuleCurve.getPoints(44), 40);
-  const ringCollar = new THREE.TorusGeometry(0.226, 0.022, 20, 48);
+  const capsuleBar = new THREE.LatheGeometry(capsuleCurve.getPoints(60), 52);
+  capsuleBar.computeVertexNormals();
+  const ringCollar = new THREE.TorusGeometry(0.226, 0.021, 28, 64);
 
   // Archetype B: Refined Open Sculpture Ring Arc with chamfered end cuffs
   const arcRadius = 0.58;
   const tubeRadius = 0.165;
   const arcAngle = Math.PI * 1.48;
-  const arcTorus = new THREE.TorusGeometry(arcRadius, tubeRadius, 36, 96, arcAngle);
-  const arcCap = new THREE.SphereGeometry(tubeRadius, 32, 24);
-  const arcCuff = new THREE.TorusGeometry(tubeRadius * 1.025, 0.017, 16, 40);
+  const arcTorus = new THREE.TorusGeometry(arcRadius, tubeRadius, 44, 112, arcAngle);
+  const arcCap = new THREE.SphereGeometry(tubeRadius, 40, 32);
+  const arcCuff = new THREE.TorusGeometry(tubeRadius * 1.024, 0.017, 22, 48);
 
-  // Archetype C: Smooth Spline-Turned Concave Totem (eliminates angular lathe creases)
+  // Archetype C: Smooth Spline-Turned Concave Totem (glass-like unbroken reflections)
   const totemCurve = new THREE.SplineCurve([
     new THREE.Vector2(0.0, -0.6),
     new THREE.Vector2(0.125, -0.585),
@@ -210,7 +310,8 @@ function buildArchetypeGeometries() {
     new THREE.Vector2(0.12, 0.585),
     new THREE.Vector2(0.0, 0.6)
   ]);
-  const totemGeo = new THREE.LatheGeometry(totemCurve.getPoints(48), 64);
+  const totemGeo = new THREE.LatheGeometry(totemCurve.getPoints(64), 72);
+  totemGeo.computeVertexNormals();
 
   return {
     capsuleBar,
@@ -306,7 +407,7 @@ export function initLusionStage(canvas) {
   renderer.setSize(window.innerWidth, window.innerHeight, false);
   renderer.setClearColor(0x091e63, 1);
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.14;
+  renderer.toneMappingExposure = 1.1;
 
   const scene = new THREE.Scene();
   scene.fog = new THREE.FogExp2(0x102875, 0.036);
@@ -495,63 +596,95 @@ export function initLusionStage(canvas) {
   bgMesh.renderOrder = -10;
   scene.add(bgMesh);
 
-  // 2. Sculpted Studio Lights (Warm White key + Egyptian Blue + Racing Red + Subtle Yellow Accent)
-  const ambient = new THREE.AmbientLight(0x283668, 1.15);
+  // 2. Sculpted Studio Lights (Hemisphere AO bounce + Warm White key + Rim Accent + Red/Blue Sculpt Lights)
+  const ambient = new THREE.AmbientLight(0x22306a, 0.72);
   scene.add(ambient);
 
-  const whiteKeyDir = new THREE.DirectionalLight(0xfffdf8, 2.5);
-  whiteKeyDir.position.set(2.5, 6.5, 5.5);
+  const hemiLight = new THREE.HemisphereLight(0xfffdf8, 0x091e63, 0.68);
+  scene.add(hemiLight);
+
+  const whiteKeyDir = new THREE.DirectionalLight(0xfffdf8, 2.65);
+  whiteKeyDir.position.set(3.2, 7.2, 6.0);
   scene.add(whiteKeyDir);
 
-  const bluePoint = new THREE.PointLight(0x2856eb, 7.6, 28);
+  const yellowRimDir = new THREE.DirectionalLight(0xffd500, 1.05);
+  yellowRimDir.position.set(-3.5, 4.8, -6.0);
+  scene.add(yellowRimDir);
+
+  const bluePoint = new THREE.PointLight(0x2856eb, 7.4, 28);
   bluePoint.position.set(-4.2, 2.0, 4.2);
   scene.add(bluePoint);
 
-  const redPoint = new THREE.PointLight(0xd90429, 6.8, 28);
+  const redPoint = new THREE.PointLight(0xd90429, 6.6, 28);
   redPoint.position.set(4.0, -1.2, 4.0);
   scene.add(redPoint);
 
-  // 3. Colourful 5-Material Studio Finish Library (Luminous Navy-Slate, Off-White, Egyptian Blue, Racing Red, Racing Yellow)
+  // 3. Ultra-High-Fidelity Glossy Lacquer / Porcelain-Enamel Finish Library
+  // Strictly preserving Egyptian Blue (#1034A6), Racing Red (#D90429), Racing Yellow (#FFD500) & Warm Ivory
   const materials = {
     charcoal: new THREE.MeshPhysicalMaterial({
-      color: 0x162458,
-      roughness: 0.42,
-      metalness: 0.2,
-      clearcoat: 0.55,
-      clearcoatRoughness: 0.22,
-      envMapIntensity: 1.5
+      color: 0x11205c,
+      roughness: 0.2,
+      metalness: 0.28,
+      clearcoat: 1.0,
+      clearcoatRoughness: 0.035,
+      ior: 1.56,
+      reflectivity: 0.96,
+      specularIntensity: 1.0,
+      envMapIntensity: 1.95
     }),
     white: new THREE.MeshPhysicalMaterial({
       color: 0xfaf4ea,
-      roughness: 0.24,
-      metalness: 0.05,
-      clearcoat: 0.82,
-      clearcoatRoughness: 0.14,
-      envMapIntensity: 1.4
+      roughness: 0.13,
+      metalness: 0.04,
+      clearcoat: 1.0,
+      clearcoatRoughness: 0.03,
+      ior: 1.54,
+      reflectivity: 0.92,
+      specularIntensity: 0.95,
+      envMapIntensity: 1.6
     }),
     blue: new THREE.MeshPhysicalMaterial({
       color: 0x1034a6,
-      roughness: 0.16,
-      metalness: 0.24,
+      roughness: 0.1,
+      metalness: 0.22,
       clearcoat: 1.0,
-      clearcoatRoughness: 0.09,
-      envMapIntensity: 2.05
+      clearcoatRoughness: 0.025,
+      ior: 1.6,
+      reflectivity: 1.0,
+      specularIntensity: 1.0,
+      sheen: 0.16,
+      sheenRoughness: 0.32,
+      sheenColor: new THREE.Color(0x3b6bff),
+      envMapIntensity: 2.3
     }),
     red: new THREE.MeshPhysicalMaterial({
       color: 0xd90429,
-      roughness: 0.15,
-      metalness: 0.22,
+      roughness: 0.095,
+      metalness: 0.2,
       clearcoat: 1.0,
-      clearcoatRoughness: 0.08,
-      envMapIntensity: 1.98
+      clearcoatRoughness: 0.022,
+      ior: 1.6,
+      reflectivity: 1.0,
+      specularIntensity: 1.0,
+      sheen: 0.14,
+      sheenRoughness: 0.32,
+      sheenColor: new THREE.Color(0xff3b5c),
+      envMapIntensity: 2.25
     }),
     yellow: new THREE.MeshPhysicalMaterial({
       color: 0xffd500,
-      roughness: 0.14,
-      metalness: 0.18,
+      roughness: 0.1,
+      metalness: 0.16,
       clearcoat: 1.0,
-      clearcoatRoughness: 0.08,
-      envMapIntensity: 1.9
+      clearcoatRoughness: 0.024,
+      ior: 1.58,
+      reflectivity: 1.0,
+      specularIntensity: 1.0,
+      sheen: 0.1,
+      sheenRoughness: 0.35,
+      sheenColor: new THREE.Color(0xfff1a8),
+      envMapIntensity: 2.05
     })
   };
 
@@ -607,20 +740,23 @@ export function initLusionStage(canvas) {
     false,
     'centripetal'
   );
-  const ribbonGeo = new THREE.TubeGeometry(ribbonCurve, 180, 0.075, 24, false);
+  const ribbonGeo = new THREE.TubeGeometry(ribbonCurve, 220, 0.075, 32, false);
   const ribbonMat = new THREE.MeshPhysicalMaterial({
     color: 0x1034a6,
-    roughness: 0.2,
-    metalness: 0.34,
+    roughness: 0.11,
+    metalness: 0.28,
     clearcoat: 1.0,
-    clearcoatRoughness: 0.1,
-    envMapIntensity: 1.95,
+    clearcoatRoughness: 0.025,
+    ior: 1.6,
+    reflectivity: 1.0,
+    specularIntensity: 1.0,
+    envMapIntensity: 2.25,
     transparent: true,
-    opacity: 0.78
+    opacity: 0.8
   });
 
   // Compute true perpendicular offset points along Frenet frames so accent ribbon never clips main tube
-  const frameSamples = 40;
+  const frameSamples = 48;
   const frenet = ribbonCurve.computeFrenetFrames(frameSamples, false);
   const accentPts = [];
   for (let i = 0; i <= frameSamples; i++) {
@@ -631,16 +767,19 @@ export function initLusionStage(canvas) {
     accentPts.push(p.clone().addScaledVector(n, 0.135).addScaledVector(b, 0.045));
   }
   const accentCurve = new THREE.CatmullRomCurve3(accentPts, false, 'centripetal');
-  const accentCurveGeo = new THREE.TubeGeometry(accentCurve, 180, 0.022, 16, false);
+  const accentCurveGeo = new THREE.TubeGeometry(accentCurve, 220, 0.023, 20, false);
   const accentCurveMat = new THREE.MeshPhysicalMaterial({
     color: 0xd90429,
-    roughness: 0.18,
-    metalness: 0.24,
+    roughness: 0.1,
+    metalness: 0.22,
     clearcoat: 1.0,
-    clearcoatRoughness: 0.09,
-    envMapIntensity: 1.85,
+    clearcoatRoughness: 0.024,
+    ior: 1.6,
+    reflectivity: 1.0,
+    specularIntensity: 1.0,
+    envMapIntensity: 2.2,
     transparent: true,
-    opacity: 0.74
+    opacity: 0.78
   });
 
   const ribbonGroup = new THREE.Group();

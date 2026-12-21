@@ -68,11 +68,11 @@ export function renderProfileSections(profile) {
   }
 
   const emailAddress = (profile.contact.email || '').trim();
-  const mailtoHref = `mailto:${emailAddress}`;
+  const gmailComposeUrl = `https://mail.google.com/mail/?view=cm&fs=1&to=${encodeURIComponent(emailAddress)}`;
 
   if (contactListEl) {
     contactListEl.innerHTML = `
-      <a class="contact-row-link" href="${mailtoHref}" aria-label="Send email to ${emailAddress}">
+      <a class="contact-row-link" href="${gmailComposeUrl}" target="_blank" rel="noopener noreferrer" aria-label="Compose email to ${emailAddress} in Gmail">
         <div>
           <span class="contact-row-label">Email</span>
           <span class="contact-row-val">${emailAddress}</span>
@@ -100,7 +100,7 @@ export function renderProfileSections(profile) {
     menuAsideEl.innerHTML = `
       <div>
         <span class="menu-aside-label">Direct Contact</span>
-        <a class="menu-aside-link" href="${mailtoHref}" aria-label="Send email to ${emailAddress}">${emailAddress}</a>
+        <a class="menu-aside-link" href="${gmailComposeUrl}" target="_blank" rel="noopener noreferrer" aria-label="Compose email to ${emailAddress} in Gmail">${emailAddress}</a>
         <a class="menu-aside-link" href="tel:${profile.contact.phoneHref}">${profile.contact.phoneDisplay}</a>
       </div>
       <div>
