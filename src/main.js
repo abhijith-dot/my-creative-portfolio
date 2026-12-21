@@ -18,7 +18,12 @@ import { renderProfileSections } from './components/profileSection.js';
 import { initAtelierCursor } from './components/atelierCursor.js';
 
 function initMagneticControls() {
-  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  if (
+    window.matchMedia('(prefers-reduced-motion: reduce)').matches ||
+    !window.matchMedia('(hover: hover) and (pointer: fine)').matches
+  ) {
+    return;
+  }
   const targets = document.querySelectorAll('.pill-btn, .menu-toggle-btn');
 
   targets.forEach((el) => {
@@ -53,7 +58,6 @@ function bootstrapPortfolio() {
     container: document.getElementById('posters-marquee'),
     items: POSTER_WORKS,
     durationSeconds: 36,
-    toggleBtn: document.getElementById('posters-motion-toggle'),
     createCard: (item, label, opts) => createArtworkCard(item, label, modal.open, { ...opts, eager: true })
   });
 
@@ -63,7 +67,6 @@ function bootstrapPortfolio() {
     items: SCULPTURE_WORKS,
     durationSeconds: 34,
     reverse: true,
-    toggleBtn: document.getElementById('sculptures-motion-toggle'),
     createCard: (item, label, opts) => createArtworkCard(item, label, modal.open, { ...opts, eager: true })
   });
 
@@ -72,7 +75,6 @@ function bootstrapPortfolio() {
     container: document.getElementById('portraits-marquee'),
     items: PORTRAIT_WORKS,
     durationSeconds: 32,
-    toggleBtn: document.getElementById('portraits-motion-toggle'),
     createCard: (item, label, opts) => createArtworkCard(item, label, modal.open, { ...opts, eager: true })
   });
 
@@ -82,7 +84,6 @@ function bootstrapPortfolio() {
     items: THREE_D_RENDERS,
     durationSeconds: 36,
     reverse: true,
-    toggleBtn: document.getElementById('renders-motion-toggle'),
     createCard: (item, label, opts) => createArtworkCard(item, label, modal.open, { ...opts, eager: true })
   });
 
@@ -91,7 +92,6 @@ function bootstrapPortfolio() {
     container: document.getElementById('videos-marquee'),
     items: MOTION_VIDEOS,
     durationSeconds: 46,
-    toggleBtn: document.getElementById('videos-motion-toggle'),
     createCard: (item, label, opts) => createVideoCard(item, label, modal.open, { ...opts, eager: true })
   });
 

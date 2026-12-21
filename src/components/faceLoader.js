@@ -22,14 +22,16 @@ export function initFaceLoader({ onComplete } = {}) {
   const particleCanvas = document.getElementById('loader-particles');
 
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const finePointer = window.matchMedia('(hover: hover) and (pointer: fine)').matches;
   let finished = false;
   let rafParticles = null;
   let progressInterval = null;
+  let resizeCanvas = null;
 
   if (particleCanvas && !reducedMotion) {
     const ctx = particleCanvas.getContext('2d');
     if (ctx) {
-      const resizeCanvas = () => {
+      resizeCanvas = () => {
         particleCanvas.width = window.innerWidth;
         particleCanvas.height = window.innerHeight;
       };
@@ -73,24 +75,27 @@ export function initFaceLoader({ onComplete } = {}) {
     }
   }
 
-  // Restrained multi-depth parallax so portrait remains steady & uncropped
+  // Restrained multi-depth parallax on fine-pointer desktop devices only
   const onPointerMove = (e) => {
-    if (!rigEl || reducedMotion || finished) return;
-    const nx = (e.clientX / window.innerWidth) - 0.5;
-    const ny = (e.clientY / window.innerHeight) - 0.5;
+    if (!rigEl || reducedMotion || finished || e.pointerType !== 'mouse') return;
+    const nx = (e.clientX / Math.max(window.innerWidth, 1)) - 0.5;
+    const ny = (e.clientY / Math.max(window.innerHeight, 1)) - 0.5;
     rigEl.style.transform = `translate3d(${(nx * -10).toFixed(1)}px, ${(ny * -7).toFixed(1)}px, 0)`;
     if (atmosphereEl) {
       atmosphereEl.style.transform = `translate3d(${(nx * 6).toFixed(1)}px, ${(ny * 4).toFixed(1)}px, 0)`;
     }
   };
-  window.addEventListener('pointermove', onPointerMove, { passive: true });
+  if (finePointer) {
+    window.addEventListener('pointermove', onPointerMove, { passive: true });
+  }
 
   const completeLoading = () => {
     if (finished) return;
     finished = true;
     if (progressInterval) clearInterval(progressInterval);
     if (rafParticles) cancelAnimationFrame(rafParticles);
-    window.removeEventListener('pointermove', onPointerMove);
+    if (resizeCanvas) window.removeEventListener('resize', resizeCanvas);
+    if (finePointer) window.removeEventListener('pointermove', onPointerMove);
 
     if (percentEl) percentEl.textContent = '100';
     if (fillEl) fillEl.style.width = '100%';

@@ -1,11 +1,9 @@
 /**
  * Subtle Precision Atelier Cursor Follower (Desktop fine pointer only).
- * Smoothly tracks pointer position without blocking clicks, switching state when
- * hovering exhibition cards ("VIEW" / "PLAY") or interactive controls.
+ * Smoothly tracks pointer position without blocking clicks or covering artwork with text labels.
  */
 export function initAtelierCursor() {
   const cursorEl = document.getElementById('atelier-cursor');
-  const labelEl = document.getElementById('atelier-cursor-label');
   if (!cursorEl) return;
 
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -47,14 +45,7 @@ export function initAtelierCursor() {
       }
 
       const card = e.target?.closest?.('.artwork-piece');
-      if (card) {
-        cursorEl.classList.add('is-card-hover');
-        if (labelEl) {
-          labelEl.textContent = card.querySelector('.video-badge-pill') ? 'PLAY' : 'VIEW';
-        }
-      } else {
-        cursorEl.classList.remove('is-card-hover');
-      }
+      cursorEl.classList.toggle('is-card-hover', Boolean(card));
 
       if (rafId === null) {
         rafId = requestAnimationFrame(tick);

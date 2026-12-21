@@ -6,6 +6,7 @@ body.is-loading {
   overflow-y: hidden !important;
   height: 100% !important;
   max-height: 100vh;
+  max-height: 100svh;
   scrollbar-width: none !important;
 }
 
@@ -207,13 +208,14 @@ body.is-loading::-webkit-scrollbar {
   z-index: 4;
   width: min(920px, 100%);
   height: 100vh;
-  padding: clamp(1.5rem, 4vw, 3rem);
+  height: 100svh;
+  padding: max(1.25rem, env(safe-area-inset-top)) clamp(1.25rem, 4vw, 3rem) max(1.75rem, calc(env(safe-area-inset-bottom) + 1.25rem));
   display: flex;
   flex-direction: column;
   justify-content: flex-end;
   align-items: center;
   text-align: center;
-  gap: 1.45rem;
+  gap: clamp(1rem, 2.5vw, 1.45rem);
 }
 
 .loader-identity {
@@ -307,8 +309,47 @@ body.is-loading::-webkit-scrollbar {
   }
 
   .loader-portrait-stage {
-    height: min(84vh, 154vw);
+    height: min(84svh, 154vw);
     max-width: 94vw;
+  }
+
+  .loader-name {
+    font-size: clamp(2rem, 10.5vw, 3.25rem);
+  }
+
+  .loader-role {
+    font-size: clamp(0.84rem, 3.6vw, 1rem);
+  }
+}
+
+@media (max-width: 480px) {
+  .loader-kicker {
+    font-size: 0.68rem;
+    letter-spacing: 0.2em;
+  }
+
+  .loader-meter {
+    width: min(320px, 88vw);
+  }
+
+  .loader-meter-meta {
+    font-size: 0.68rem;
+    letter-spacing: 0.12em;
+  }
+}
+
+@media (max-height: 620px) {
+  .loader-portrait-stage {
+    height: min(76svh, 120vw);
+  }
+
+  .loader-stage {
+    gap: 0.7rem;
+    padding-bottom: max(1rem, env(safe-area-inset-bottom));
+  }
+
+  .loader-name {
+    font-size: clamp(1.85rem, 7vh, 2.8rem);
   }
 }
 

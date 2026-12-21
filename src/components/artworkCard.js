@@ -30,7 +30,9 @@ export function createArtworkCard(item, _unusedLabel, onSelect, options = {}) {
   if (isVideo) {
     const playBadge = document.createElement('span');
     playBadge.className = 'video-badge-pill';
-    playBadge.innerHTML = `<svg width="11" height="11" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><polygon points="6 4 20 12 6 20 6 4"></polygon></svg><span>${item.duration || 'Play'}</span>`;
+    playBadge.innerHTML = item.duration
+      ? `<svg width="11" height="11" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><polygon points="6 4 20 12 6 20 6 4"></polygon></svg><span>${item.duration}</span>`
+      : `<svg width="11" height="11" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><polygon points="6 4 20 12 6 20 6 4"></polygon></svg>`;
     frame.appendChild(playBadge);
   }
 
@@ -68,7 +70,8 @@ export function createArtworkCard(item, _unusedLabel, onSelect, options = {}) {
   btn.appendChild(toolsEl);
 
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  if (!reducedMotion) {
+  const finePointer = window.matchMedia('(hover: hover) and (pointer: fine)').matches;
+  if (!reducedMotion && finePointer) {
     btn.addEventListener('pointermove', (e) => {
       if (e.pointerType !== 'mouse') return;
       const rect = frame.getBoundingClientRect();

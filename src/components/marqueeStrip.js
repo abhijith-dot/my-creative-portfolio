@@ -1,15 +1,14 @@
 /**
  * Renders a seamless, gap-free infinite horizontal filmstrip.
- * Duplicates items once for continuous -50% loop, pauses on hover/focus,
- * supports mobile touch scrolling and explicit Pause/Resume toggle.
+ * Duplicates items once for continuous -50% loop, pauses on fine-pointer hover/focus,
+ * and supports mobile touch interaction.
  */
 export function renderMarqueeStrip({
   container,
   items,
   createCard,
   durationSeconds = 42,
-  reverse = false,
-  toggleBtn = null
+  reverse = false
 }) {
   if (!container) return;
 
@@ -32,14 +31,4 @@ export function renderMarqueeStrip({
 
   container.innerHTML = '';
   container.appendChild(track);
-
-  if (toggleBtn) {
-    let userPaused = false;
-    toggleBtn.addEventListener('click', () => {
-      userPaused = !userPaused;
-      container.classList.toggle('is-paused', userPaused);
-      toggleBtn.textContent = userPaused ? 'Resume Motion' : 'Pause Motion';
-      toggleBtn.setAttribute('aria-pressed', String(userPaused));
-    });
-  }
 }

@@ -31,6 +31,13 @@ export function initScrollChoreography(lusionStage) {
     }
   });
 
+  const getScale = () => {
+    const w = window.innerWidth;
+    if (w <= 640) return 0.34;
+    if (w <= 1024) return 0.62;
+    return 1;
+  };
+
   // 01. OPENING HERO -> ABOUT: Typographic opposing split & aperture expansion synced to sticky dwell
   const heroSection = document.getElementById('home');
   if (heroSection) {
@@ -48,11 +55,11 @@ export function initScrollChoreography(lusionStage) {
     });
 
     heroTl
-      .fromTo('.hero-line-top', { x: 0, y: 0, opacity: 1 }, { x: -64, y: -28, opacity: 0.1, ease: 'none' }, 0)
-      .fromTo('.hero-line-bottom', { x: 0, y: 0, opacity: 1 }, { x: 64, y: -16, opacity: 0.1, ease: 'none' }, 0)
+      .fromTo('.hero-line-top', { x: 0, y: 0, opacity: 1 }, { x: () => -64 * getScale(), y: -28, opacity: 0.1, ease: 'none' }, 0)
+      .fromTo('.hero-line-bottom', { x: 0, y: 0, opacity: 1 }, { x: () => 64 * getScale(), y: -16, opacity: 0.1, ease: 'none' }, 0)
       .fromTo('.hero-side', { y: 0, opacity: 1 }, { y: -34, opacity: 0.08, ease: 'none' }, 0)
       .fromTo('.hero-kicker', { y: 0, opacity: 1 }, { y: -16, opacity: 0, ease: 'none' }, 0)
-      .fromTo('.hero-stage-frame', { scale: 1, opacity: 1 }, { scale: 1.24, opacity: 0, ease: 'none' }, 0)
+      .fromTo('.hero-stage-frame', { scale: 1, opacity: 1 }, { scale: () => (window.innerWidth <= 640 ? 1.08 : 1.24), opacity: 0, ease: 'none' }, 0)
       .fromTo('.hero-scroll-bar', { y: 0, opacity: 1 }, { y: 18, opacity: 0, ease: 'none' }, 0);
   }
 
@@ -85,7 +92,7 @@ export function initScrollChoreography(lusionStage) {
     if (aboutCopy) {
       gsap.fromTo(
         aboutCopy,
-        { x: 48, opacity: 0.78 },
+        { x: () => 48 * getScale(), opacity: 0.78 },
         {
           x: 0,
           opacity: 1,
@@ -149,9 +156,9 @@ export function initScrollChoreography(lusionStage) {
     const shell = host.querySelector('.marquee-shell') || host;
     gsap.fromTo(
       shell,
-      { x: dir * 60 },
+      { x: () => dir * (window.innerWidth <= 640 ? 12 : window.innerWidth <= 1024 ? 32 : 60) },
       {
-        x: dir * -60,
+        x: () => dir * (window.innerWidth <= 640 ? -12 : window.innerWidth <= 1024 ? -32 : -60),
         ease: 'none',
         scrollTrigger: {
           trigger: host,
@@ -168,9 +175,10 @@ export function initScrollChoreography(lusionStage) {
   const skillsSection = document.getElementById('skills');
   if (skillsSection) {
     skillsSection.querySelectorAll('.skill-row').forEach((row, idx) => {
+      const sign = idx % 2 === 0 ? -1 : 1;
       gsap.fromTo(
         row,
-        { x: idx % 2 === 0 ? -24 : 24, opacity: 0.82 },
+        { x: () => sign * (window.innerWidth <= 640 ? 8 : 24 * getScale()), opacity: 0.82 },
         {
           x: 0,
           opacity: 1,
@@ -237,16 +245,16 @@ export function initScrollChoreography(lusionStage) {
     if (contactHeadline) {
       gsap.fromTo(
         contactHeadline,
-        { scale: 0.92, y: 40 },
+        { scale: 0.94, y: 34 },
         {
           scale: 1,
           y: 0,
           ease: 'none',
           scrollTrigger: {
             trigger: contactSection,
-            start: 'top 95%',
-            end: 'top 66%',
-            scrub: 0.75,
+            start: 'top 96%',
+            end: 'top 72%',
+            scrub: 0.65,
             invalidateOnRefresh: true
           }
         }

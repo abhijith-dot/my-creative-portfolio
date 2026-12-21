@@ -17,68 +17,68 @@ const CHAPTER_KEYFRAMES = [
     split: 0.0, spreadZ: 0.0, ribbonY: -1.18, ribbonScale: 0.62, ribbonRotZ: -0.14,
     redLight: 6.4, blueLight: 8.2, whiteKey: 2.5, yellowMix: 0.24, gradientDir: 0.0, lightMix: 0.0
   },
-  // Chapter 2: About — Warm Sunlit Neutral & Tinted Gradient Paper
+  // Chapter 2: About — Warm Sunlit Neutral & Tinted Gradient Paper (shapes frame edges calmly)
   {
     p: 0.16,
-    camX: -1.1, camY: 0.25, camZ: 7.8, lookX: 0.15, lookY: -0.1, fov: 46,
-    clusterY: -0.1, clusterScale: 0.9, clusterRotY: 0.65, clusterRotX: -0.1,
-    split: 1.52, spreadZ: 1.5, ribbonY: -0.35, ribbonScale: 1.12, ribbonRotZ: 0.22,
-    redLight: 6.0, blueLight: 6.8, whiteKey: 2.2, yellowMix: 0.24, gradientDir: 0.35, lightMix: 0.92
+    camX: -1.0, camY: 0.2, camZ: 9.0, lookX: 0.1, lookY: -0.08, fov: 46,
+    clusterY: -0.08, clusterScale: 0.82, clusterRotY: 0.65, clusterRotX: -0.08,
+    split: 2.28, spreadZ: 3.1, ribbonY: -0.4, ribbonScale: 1.06, ribbonRotZ: 0.18,
+    redLight: 6.0, blueLight: 6.8, whiteKey: 2.3, yellowMix: 0.24, gradientDir: 0.35, lightMix: 0.92
   },
-  // Chapter 3a: Creative Showcase Entry — Fast return to Rich Royal Egyptian Blue
+  // Chapter 3a: Creative Showcase Entry — Fast return to Rich Royal Egyptian Blue (wider perimeter framing)
   {
     p: 0.27,
-    camX: -0.45, camY: 0.15, camZ: 9.2, lookX: 0.05, lookY: -0.04, fov: 50,
-    clusterY: -0.04, clusterScale: 0.93, clusterRotY: 1.0, clusterRotX: 0.04,
-    split: 1.48, spreadZ: 2.1, ribbonY: -0.28, ribbonScale: 1.2, ribbonRotZ: 0.42,
+    camX: -0.45, camY: 0.15, camZ: 9.8, lookX: 0.05, lookY: -0.04, fov: 50,
+    clusterY: -0.04, clusterScale: 0.88, clusterRotY: 1.0, clusterRotX: 0.04,
+    split: 2.02, spreadZ: 2.9, ribbonY: -0.3, ribbonScale: 1.18, ribbonRotZ: 0.38,
     redLight: 6.0, blueLight: 8.0, whiteKey: 1.9, yellowMix: 0.2, gradientDir: 0.55, lightMix: 0.0
   },
   // Chapter 3b: Creative Showcase Mid — Vibrant Royal Blue-to-Crimson Exhibition Canvas
   {
     p: 0.46,
-    camX: 0.0, camY: 0.1, camZ: 10.2, lookX: 0.0, lookY: 0.0, fov: 54,
-    clusterY: 0.0, clusterScale: 0.92, clusterRotY: 1.35, clusterRotX: 0.12,
-    split: 1.76, spreadZ: 2.6, ribbonY: -0.25, ribbonScale: 1.24, ribbonRotZ: 0.58,
+    camX: 0.0, camY: 0.1, camZ: 10.6, lookX: 0.0, lookY: 0.0, fov: 54,
+    clusterY: 0.0, clusterScale: 0.88, clusterRotY: 1.35, clusterRotX: 0.12,
+    split: 2.18, spreadZ: 3.2, ribbonY: -0.28, ribbonScale: 1.22, ribbonRotZ: 0.52,
     redLight: 6.2, blueLight: 7.8, whiteKey: 1.8, yellowMix: 0.18, gradientDir: 0.8, lightMix: 0.0
   },
   // Chapter 4: Projects — Bold Red-to-Blue Horizontal Gradient + Racing Yellow Focus
   {
     p: 0.66,
-    camX: 1.35, camY: -0.1, camZ: 8.4, lookX: -0.18, lookY: 0.05, fov: 48,
-    clusterY: 0.05, clusterScale: 0.94, clusterRotY: 2.15, clusterRotX: -0.14,
-    split: 1.62, spreadZ: 2.2, ribbonY: -0.3, ribbonScale: 1.18, ribbonRotZ: -0.45,
+    camX: 1.35, camY: -0.1, camZ: 9.2, lookX: -0.18, lookY: 0.05, fov: 48,
+    clusterY: 0.05, clusterScale: 0.88, clusterRotY: 2.15, clusterRotX: -0.14,
+    split: 2.06, spreadZ: 2.95, ribbonY: -0.32, ribbonScale: 1.16, ribbonRotZ: -0.42,
     redLight: 7.6, blueLight: 7.0, whiteKey: 2.0, yellowMix: 0.34, gradientDir: 1.25, lightMix: 0.0
   },
-  // Chapter 5: Skills & Experience — Sunlit Yellow & Cobalt Warm Editorial Wash
+  // Chapter 5: Skills & Experience — Sunlit Yellow & Cobalt Warm Editorial Wash (generous text breathing room)
   {
     p: 0.78,
-    camX: -0.6, camY: 0.2, camZ: 8.8, lookX: 0.0, lookY: 0.0, fov: 43,
-    clusterY: 0.0, clusterScale: 0.88, clusterRotY: 2.75, clusterRotX: 0.06,
-    split: 1.72, spreadZ: 1.7, ribbonY: -0.32, ribbonScale: 0.96, ribbonRotZ: 0.12,
-    redLight: 6.4, blueLight: 6.8, whiteKey: 2.1, yellowMix: 0.32, gradientDir: 1.55, lightMix: 0.94
+    camX: -0.55, camY: 0.18, camZ: 9.2, lookX: 0.0, lookY: 0.0, fov: 43,
+    clusterY: 0.0, clusterScale: 0.84, clusterRotY: 2.75, clusterRotX: 0.05,
+    split: 1.94, spreadZ: 2.2, ribbonY: -0.36, ribbonScale: 0.92, ribbonRotZ: 0.1,
+    redLight: 6.4, blueLight: 6.8, whiteKey: 2.2, yellowMix: 0.32, gradientDir: 1.55, lightMix: 0.94
   },
   // Chapter 5b: Experience Mid — Hold Warm Sunlit Wash
   {
     p: 0.85,
-    camX: -0.3, camY: 0.22, camZ: 9.2, lookX: 0.0, lookY: -0.04, fov: 43,
-    clusterY: -0.04, clusterScale: 0.9, clusterRotY: 2.95, clusterRotX: 0.05,
-    split: 1.66, spreadZ: 1.4, ribbonY: -0.34, ribbonScale: 0.94, ribbonRotZ: 0.05,
-    redLight: 6.6, blueLight: 7.0, whiteKey: 2.2, yellowMix: 0.32, gradientDir: 1.72, lightMix: 0.9
+    camX: -0.28, camY: 0.2, camZ: 9.5, lookX: 0.0, lookY: -0.04, fov: 43,
+    clusterY: -0.04, clusterScale: 0.86, clusterRotY: 2.95, clusterRotX: 0.04,
+    split: 1.88, spreadZ: 2.0, ribbonY: -0.36, ribbonScale: 0.9, ribbonRotZ: 0.04,
+    redLight: 6.6, blueLight: 7.0, whiteKey: 2.25, yellowMix: 0.32, gradientDir: 1.72, lightMix: 0.9
   },
-  // Chapter 6a: Contact Entry — Immediate Rich Blue-Red Sunset Aurora
+  // Chapter 6a: Contact Entry — Immediate Rich Blue-Red Sunset Aurora (keeps colophon text unobstructed)
   {
     p: 0.92,
-    camX: -0.1, camY: 0.24, camZ: 10.2, lookX: 0.0, lookY: -0.08, fov: 44,
-    clusterY: -0.08, clusterScale: 0.99, clusterRotY: 3.2, clusterRotX: 0.04,
-    split: 0.78, spreadZ: 0.85, ribbonY: -0.32, ribbonScale: 0.96, ribbonRotZ: -0.06,
+    camX: -0.1, camY: 0.24, camZ: 10.6, lookX: 0.0, lookY: -0.08, fov: 44,
+    clusterY: -0.08, clusterScale: 0.9, clusterRotY: 3.2, clusterRotX: 0.04,
+    split: 1.24, spreadZ: 1.75, ribbonY: -0.34, ribbonScale: 0.94, ribbonRotZ: -0.06,
     redLight: 7.2, blueLight: 7.8, whiteKey: 2.3, yellowMix: 0.4, gradientDir: 1.9, lightMix: 0.0
   },
   // Chapter 6: Contact — Radiant Tricolor Sunset Aurora Closing Experience
   {
     p: 1.0,
-    camX: 0.0, camY: 0.25, camZ: 10.8, lookX: 0.0, lookY: -0.1, fov: 44,
-    clusterY: -0.1, clusterScale: 1.0, clusterRotY: 3.35, clusterRotX: 0.04,
-    split: 0.64, spreadZ: 0.7, ribbonY: -0.35, ribbonScale: 0.96, ribbonRotZ: -0.1,
+    camX: 0.0, camY: 0.25, camZ: 11.2, lookX: 0.0, lookY: -0.1, fov: 44,
+    clusterY: -0.1, clusterScale: 0.92, clusterRotY: 3.35, clusterRotX: 0.04,
+    split: 1.15, spreadZ: 1.85, ribbonY: -0.36, ribbonScale: 0.94, ribbonRotZ: -0.1,
     redLight: 7.4, blueLight: 7.8, whiteKey: 2.3, yellowMix: 0.42, gradientDir: 2.0, lightMix: 0.0
   }
 ];
@@ -143,17 +143,19 @@ function createStudioEnvironment(renderer) {
   };
 
   // Overhead warm ivory key diffuser
-  addLightformer(0xfffdf8, 3.8, [12, 4.5], [0, 8.2, 2.0], [Math.PI / 2, 0, 0]);
+  addLightformer(0xfffdf8, 3.6, [14, 5.5], [0, 8.2, 2.0], [Math.PI / 2, 0, 0]);
   // Molten Racing Yellow rim strip top-back
-  addLightformer(0xffd500, 3.2, [10, 3], [0, 6.2, -6.5], [0.65, 0, 0]);
+  addLightformer(0xffd500, 3.1, [11, 3.5], [0, 6.2, -6.5], [0.65, 0, 0]);
   // Egyptian Blue studio softbox left
-  addLightformer(0x1e4eff, 5.8, [7, 10], [-9.2, 1.0, 2.0], [0, Math.PI / 2, 0]);
+  addLightformer(0x1e4eff, 5.6, [8, 11], [-9.2, 1.0, 2.0], [0, Math.PI / 2, 0]);
   // Racing Red tall strip reflector right
-  addLightformer(0xe60c32, 5.6, [6, 10], [9.2, 1.2, 2.4], [0, -Math.PI / 2, 0]);
+  addLightformer(0xe60c32, 5.4, [7, 11], [9.2, 1.2, 2.4], [0, -Math.PI / 2, 0]);
+  // Soft warm cream side fill to refine contour transitions
+  addLightformer(0xfff4da, 1.4, [8, 6], [6.5, 5.2, 6.5], [0.4, -0.7, 0]);
   // Warm slate-cobalt ground bounce card
-  addLightformer(0x283668, 2.2, [16, 12], [0, -7.8, 0], [-Math.PI / 2, 0, 0]);
+  addLightformer(0x283668, 2.4, [18, 14], [0, -7.8, 0], [-Math.PI / 2, 0, 0]);
 
-  const rt = pmrem.fromScene(envScene, 0.035);
+  const rt = pmrem.fromScene(envScene, 0.048);
   shell.geometry.dispose();
   shell.material.dispose();
   cards.forEach((m) => {
@@ -165,51 +167,66 @@ function createStudioEnvironment(renderer) {
 }
 
 /**
- * Builds sculpted physical primitives (cross-links, capped C-arcs, turned vessels).
+ * Builds high-resolution seamless sculpted primitives (lathe cross-capsules,
+ * cuffed open C-arcs, and spline-turned vessels) with smooth studio normals.
  */
 function buildArchetypeGeometries() {
-  // Archetype A: Capped Sculptural Cross-Link
-  const capRadius = 0.24;
-  const barLen = 0.92;
-  const armCyl = new THREE.CylinderGeometry(capRadius, capRadius, barLen, 28);
-  const capGeo = new THREE.SphereGeometry(capRadius, 24, 18);
-  const ringCollar = new THREE.TorusGeometry(capRadius * 1.04, 0.028, 12, 32);
+  // Archetype A: Seamless Spline-Lathed Capsule Bar (eliminates cylinder/sphere seams)
+  const capsuleCurve = new THREE.SplineCurve([
+    new THREE.Vector2(0.0, -0.68),
+    new THREE.Vector2(0.115, -0.655),
+    new THREE.Vector2(0.195, -0.575),
+    new THREE.Vector2(0.222, -0.45),
+    new THREE.Vector2(0.214, -0.22),
+    new THREE.Vector2(0.192, 0.0),
+    new THREE.Vector2(0.214, 0.22),
+    new THREE.Vector2(0.222, 0.45),
+    new THREE.Vector2(0.195, 0.575),
+    new THREE.Vector2(0.115, 0.655),
+    new THREE.Vector2(0.0, 0.68)
+  ]);
+  const capsuleBar = new THREE.LatheGeometry(capsuleCurve.getPoints(44), 40);
+  const ringCollar = new THREE.TorusGeometry(0.226, 0.022, 20, 48);
 
-  // Archetype B: Chamfered Open Sculpture Ring Arc (Torus segment + hemispherical end caps)
-  const arcRadius = 0.56;
-  const tubeRadius = 0.19;
-  const arcAngle = Math.PI * 1.42;
-  const arcTorus = new THREE.TorusGeometry(arcRadius, tubeRadius, 24, 52, arcAngle);
-  const arcCap = new THREE.SphereGeometry(tubeRadius, 20, 16);
+  // Archetype B: Refined Open Sculpture Ring Arc with chamfered end cuffs
+  const arcRadius = 0.58;
+  const tubeRadius = 0.165;
+  const arcAngle = Math.PI * 1.48;
+  const arcTorus = new THREE.TorusGeometry(arcRadius, tubeRadius, 36, 96, arcAngle);
+  const arcCap = new THREE.SphereGeometry(tubeRadius, 32, 24);
+  const arcCuff = new THREE.TorusGeometry(tubeRadius * 1.025, 0.017, 16, 40);
 
-  // Archetype C: Turned Concave Totem (LatheGeometry silhouette echoing hand sculpting)
-  const lathePts = [
-    new THREE.Vector2(0.0, -0.58),
-    new THREE.Vector2(0.24, -0.56),
-    new THREE.Vector2(0.32, -0.34),
-    new THREE.Vector2(0.2, 0.0),
-    new THREE.Vector2(0.34, 0.34),
-    new THREE.Vector2(0.22, 0.56),
-    new THREE.Vector2(0.0, 0.58)
-  ];
-  const totemGeo = new THREE.LatheGeometry(lathePts, 40);
+  // Archetype C: Smooth Spline-Turned Concave Totem (eliminates angular lathe creases)
+  const totemCurve = new THREE.SplineCurve([
+    new THREE.Vector2(0.0, -0.6),
+    new THREE.Vector2(0.125, -0.585),
+    new THREE.Vector2(0.245, -0.52),
+    new THREE.Vector2(0.315, -0.35),
+    new THREE.Vector2(0.245, -0.14),
+    new THREE.Vector2(0.175, 0.0),
+    new THREE.Vector2(0.25, 0.16),
+    new THREE.Vector2(0.33, 0.36),
+    new THREE.Vector2(0.24, 0.52),
+    new THREE.Vector2(0.12, 0.585),
+    new THREE.Vector2(0.0, 0.6)
+  ]);
+  const totemGeo = new THREE.LatheGeometry(totemCurve.getPoints(48), 64);
 
   return {
-    armCyl,
-    capGeo,
+    capsuleBar,
     ringCollar,
-    barLen,
     arcTorus,
     arcCap,
+    arcCuff,
     arcRadius,
     arcAngle,
     totemGeo,
     disposeAll: () => {
-      armCyl.dispose();
-      capGeo.dispose();
+      capsuleBar.dispose();
       ringCollar.dispose();
       arcTorus.dispose();
       arcCap.dispose();
+      arcCuff.dispose();
       totemGeo.dispose();
     }
   };
@@ -219,37 +236,44 @@ function instantiateSculpture(archetypeIndex, material, geos) {
   const g = new THREE.Group();
 
   if (archetypeIndex === 0) {
-    // 3-axis intersecting sculptural cross-capsule
+    // 3-axis seamless sculpted cross-capsule with subtle belt collars
     for (let axis = 0; axis < 3; axis++) {
-      const arm = new THREE.Group();
-      const cyl = new THREE.Mesh(geos.armCyl, material);
-      const capA = new THREE.Mesh(geos.capGeo, material);
-      const capB = new THREE.Mesh(geos.capGeo, material);
-      const half = geos.barLen * 0.5;
-      capA.position.y = half;
-      capB.position.y = -half;
-      arm.add(cyl, capA, capB);
-
-      if (axis === 1) arm.rotation.z = Math.PI / 2;
-      if (axis === 2) arm.rotation.x = Math.PI / 2;
-      g.add(arm);
+      const bar = new THREE.Mesh(geos.capsuleBar, material);
+      if (axis === 1) bar.rotation.z = Math.PI / 2;
+      if (axis === 2) bar.rotation.x = Math.PI / 2;
+      g.add(bar);
     }
-    const belt = new THREE.Mesh(geos.ringCollar, material);
-    g.add(belt);
+    const beltA = new THREE.Mesh(geos.ringCollar, material);
+    beltA.rotation.x = Math.PI / 2;
+    const beltB = new THREE.Mesh(geos.ringCollar, material);
+    g.add(beltA, beltB);
   } else if (archetypeIndex === 1) {
-    // Capped sculptural open ring arc
+    // High-resolution open sculpture ring arc with rounded caps and architectural cuffs
     const arc = new THREE.Mesh(geos.arcTorus, material);
     const capStart = new THREE.Mesh(geos.arcCap, material);
     const capEnd = new THREE.Mesh(geos.arcCap, material);
+    const cuffStart = new THREE.Mesh(geos.arcCuff, material);
+    const cuffEnd = new THREE.Mesh(geos.arcCuff, material);
+
     capStart.position.set(geos.arcRadius, 0, 0);
-    capEnd.position.set(
-      Math.cos(geos.arcAngle) * geos.arcRadius,
-      Math.sin(geos.arcAngle) * geos.arcRadius,
+    cuffStart.position.set(geos.arcRadius, 0.04, 0);
+    cuffStart.rotation.x = Math.PI / 2;
+
+    const endX = Math.cos(geos.arcAngle) * geos.arcRadius;
+    const endY = Math.sin(geos.arcAngle) * geos.arcRadius;
+    capEnd.position.set(endX, endY, 0);
+
+    const endCuffAngle = geos.arcAngle - 0.07;
+    cuffEnd.position.set(
+      Math.cos(endCuffAngle) * geos.arcRadius,
+      Math.sin(endCuffAngle) * geos.arcRadius,
       0
     );
-    g.add(arc, capStart, capEnd);
+    cuffEnd.rotation.set(Math.PI / 2, -endCuffAngle, 0);
+
+    g.add(arc, capStart, capEnd, cuffStart, cuffEnd);
   } else {
-    // Turned sculptural concave totem
+    // Silky spline-turned sculptural concave vessel
     const totem = new THREE.Mesh(geos.totemGeo, material);
     g.add(totem);
   }
@@ -349,9 +373,9 @@ export function initLusionStage(canvas) {
       float fbm(vec2 p) {
         float v = 0.0;
         float a = 0.5;
-        for (int i = 0; i < 3; i++) {
+        for (int i = 0; i < 4; i++) {
           v += a * noise(p);
-          p *= 2.03;
+          p = mat2(0.8, 0.6, -0.6, 0.8) * p * 2.02;
           a *= 0.5;
         }
         return v;
@@ -382,8 +406,9 @@ export function initLusionStage(canvas) {
         vec2 mouseDelta = (vUv - uMouse) * aspect;
         float dist = length(mouseDelta);
 
-        float mist = fbm(st * 1.25 + vec2(uPhase * 0.14, uScroll * 2.2));
-        float wave = fbm(st * 1.85 - mouseDelta * exp(-dist * 2.2) * 0.35 + vec2(-uPhase * 0.1, uGradientDir * 0.65));
+        float warp = fbm(st * 0.9 + vec2(uPhase * 0.06, -uScroll * 0.9));
+        float mist = fbm(st * 1.18 + vec2(warp * 0.42 + uPhase * 0.12, uScroll * 2.05));
+        float wave = fbm(st * 1.72 - mouseDelta * exp(-dist * 2.2) * 0.32 + vec2(-uPhase * 0.09, uGradientDir * 0.58 + warp * 0.3));
 
         vec3 deepBlue = vec3(0.039, 0.118, 0.412);    // deep cobalt shadow
         vec3 egyptian = vec3(0.063, 0.204, 0.651);    // #1034A6
@@ -490,67 +515,67 @@ export function initLusionStage(canvas) {
   const materials = {
     charcoal: new THREE.MeshPhysicalMaterial({
       color: 0x162458,
-      roughness: 0.48,
-      metalness: 0.18,
-      clearcoat: 0.45,
-      clearcoatRoughness: 0.28,
-      envMapIntensity: 1.45
+      roughness: 0.42,
+      metalness: 0.2,
+      clearcoat: 0.55,
+      clearcoatRoughness: 0.22,
+      envMapIntensity: 1.5
     }),
     white: new THREE.MeshPhysicalMaterial({
       color: 0xfaf4ea,
-      roughness: 0.28,
-      metalness: 0.04,
-      clearcoat: 0.72,
-      clearcoatRoughness: 0.16,
-      envMapIntensity: 1.35
+      roughness: 0.24,
+      metalness: 0.05,
+      clearcoat: 0.82,
+      clearcoatRoughness: 0.14,
+      envMapIntensity: 1.4
     }),
     blue: new THREE.MeshPhysicalMaterial({
       color: 0x1034a6,
-      roughness: 0.18,
-      metalness: 0.22,
+      roughness: 0.16,
+      metalness: 0.24,
       clearcoat: 1.0,
-      clearcoatRoughness: 0.07,
+      clearcoatRoughness: 0.09,
       envMapIntensity: 2.05
     }),
     red: new THREE.MeshPhysicalMaterial({
       color: 0xd90429,
-      roughness: 0.16,
-      metalness: 0.2,
+      roughness: 0.15,
+      metalness: 0.22,
       clearcoat: 1.0,
-      clearcoatRoughness: 0.06,
-      envMapIntensity: 1.95
+      clearcoatRoughness: 0.08,
+      envMapIntensity: 1.98
     }),
     yellow: new THREE.MeshPhysicalMaterial({
       color: 0xffd500,
       roughness: 0.14,
-      metalness: 0.16,
+      metalness: 0.18,
       clearcoat: 1.0,
-      clearcoatRoughness: 0.05,
-      envMapIntensity: 1.85
+      clearcoatRoughness: 0.08,
+      envMapIntensity: 1.9
     })
   };
 
-  // 4. Sculpted Constellation (Blue/Red/Yellow Primary + Warm Cream & Deep Indigo)
+  // 4. Refined Sculpted Constellation (Balanced Negative Space + Blue/Red/Yellow Primary Accents)
   const geos = buildArchetypeGeometries();
   const clusterRoot = new THREE.Group();
   scene.add(clusterRoot);
 
   const SCULPTURE_SPECS = [
-    { type: 0, mat: 'blue', hero: [0.05, 0.1, 0.55], rot: [0.35, 0.48, 0.2], scale: 1.15, split: [-2.8, 0.6, -1.2], weight: 1.1 },
-    { type: 0, mat: 'white', hero: [1.55, 0.48, 0.25], rot: [0.7, -0.4, 0.55], scale: 0.96, split: [3.4, 0.9, -0.8], weight: 1.0 },
-    { type: 0, mat: 'charcoal', hero: [-1.45, -0.35, 0.15], rot: [-0.4, 0.85, 0.3], scale: 1.04, split: [-3.5, -0.7, -0.9], weight: 1.05 },
-    { type: 1, mat: 'red', hero: [0.95, -0.72, 0.65], rot: [0.5, 0.25, -0.6], scale: 1.05, split: [3.1, -1.1, -0.5], weight: 1.15 },
-    { type: 2, mat: 'red', hero: [-0.95, 0.92, -0.3], rot: [0.4, -0.3, 0.85], scale: 1.08, split: [-3.2, 1.5, -1.6], weight: 0.9 },
-    { type: 1, mat: 'white', hero: [-2.35, 0.35, -0.45], rot: [-0.55, 0.5, 0.35], scale: 0.92, split: [-4.0, 0.4, -1.4], weight: 0.95 },
-    { type: 2, mat: 'blue', hero: [2.25, -0.15, -0.5], rot: [0.25, 0.7, -0.8], scale: 1.08, split: [4.1, 0.2, -1.4], weight: 0.9 },
-    { type: 0, mat: 'yellow', hero: [-0.42, -1.08, 0.38], rot: [0.85, 0.2, -0.45], scale: 0.76, split: [-2.6, -1.6, -1.1], weight: 1.1 },
-    { type: 1, mat: 'yellow', hero: [0.55, 1.1, -0.65], rot: [-0.3, -0.75, 0.4], scale: 0.84, split: [2.8, 1.7, -1.7], weight: 0.85 },
-    { type: 0, mat: 'blue', hero: [-2.05, -1.18, -1.1], rot: [0.2, 0.9, 0.7], scale: 0.84, split: [-4.3, -1.4, -2.0], weight: 0.75 },
-    { type: 2, mat: 'white', hero: [1.95, 1.05, -1.15], rot: [-0.45, 0.35, -0.65], scale: 0.86, split: [4.2, 1.4, -2.1], weight: 0.75 },
-    { type: 1, mat: 'red', hero: [-2.9, 1.15, -1.35], rot: [0.65, -0.55, 0.25], scale: 0.78, split: [-4.5, 1.9, -2.2], weight: 0.7 },
-    { type: 0, mat: 'charcoal', hero: [2.85, -1.05, -1.25], rot: [-0.3, 0.65, 0.9], scale: 0.84, split: [4.6, -1.5, -2.0], weight: 0.7 },
-    { type: 2, mat: 'charcoal', hero: [0.05, 1.54, -1.38], rot: [0.55, 0.2, -0.5], scale: 0.76, split: [2.9, 2.2, -2.4], weight: 0.65 },
-    { type: 1, mat: 'blue', hero: [-0.55, -1.6, -1.42], rot: [-0.6, -0.2, 0.75], scale: 0.8, split: [-3.1, -2.1, -2.4], weight: 0.65 }
+    { type: 0, mat: 'blue', hero: [0.02, 0.08, 0.52], rot: [0.35, 0.48, 0.2], scale: 1.12, split: [-2.95, 0.62, -1.25], weight: 1.08 },
+    { type: 0, mat: 'white', hero: [1.58, 0.46, 0.22], rot: [0.68, -0.38, 0.52], scale: 0.94, split: [3.55, 0.92, -0.9], weight: 0.98 },
+    { type: 0, mat: 'charcoal', hero: [-1.52, -0.32, 0.14], rot: [-0.38, 0.82, 0.28], scale: 1.0, split: [-3.65, -0.72, -1.0], weight: 1.02 },
+    { type: 1, mat: 'red', hero: [0.96, -0.68, 0.62], rot: [0.48, 0.24, -0.58], scale: 1.02, split: [3.25, -1.15, -0.6], weight: 1.12 },
+    { type: 2, mat: 'red', hero: [-0.98, 0.88, -0.3], rot: [0.38, -0.28, 0.82], scale: 1.06, split: [-3.35, 1.55, -1.65], weight: 0.88 },
+    { type: 1, mat: 'white', hero: [-2.32, 0.34, -0.46], rot: [-0.52, 0.48, 0.34], scale: 0.9, split: [-4.15, 0.42, -1.45], weight: 0.92 },
+    { type: 2, mat: 'blue', hero: [2.22, -0.14, -0.5], rot: [0.24, 0.68, -0.78], scale: 1.06, split: [4.25, 0.22, -1.45], weight: 0.88 },
+    { type: 0, mat: 'yellow', hero: [-0.44, -1.02, 0.38], rot: [0.82, 0.2, -0.42], scale: 0.74, split: [-2.75, -1.65, -1.15], weight: 1.05 },
+    { type: 1, mat: 'yellow', hero: [0.58, 1.06, -0.62], rot: [-0.28, -0.72, 0.38], scale: 0.82, split: [2.95, 1.75, -1.75], weight: 0.82 },
+    { type: 0, mat: 'blue', hero: [-2.08, -1.12, -1.12], rot: [0.2, 0.88, 0.68], scale: 0.82, split: [-4.4, -1.45, -2.05], weight: 0.72 },
+    { type: 2, mat: 'white', hero: [1.98, 1.02, -1.15], rot: [-0.42, 0.34, -0.62], scale: 0.84, split: [4.3, 1.45, -2.15], weight: 0.72 },
+    { type: 1, mat: 'red', hero: [-2.88, 1.12, -1.38], rot: [0.62, -0.52, 0.24], scale: 0.76, split: [-4.6, 1.95, -2.25], weight: 0.68 },
+    { type: 0, mat: 'charcoal', hero: [2.82, -1.02, -1.28], rot: [-0.28, 0.62, 0.86], scale: 0.82, split: [4.7, -1.55, -2.05], weight: 0.68 },
+    { type: 2, mat: 'charcoal', hero: [0.06, 1.48, -1.4], rot: [0.52, 0.18, -0.48], scale: 0.74, split: [3.05, 2.25, -2.45], weight: 0.62 },
+    { type: 1, mat: 'blue', hero: [-0.52, -1.52, -1.45], rot: [-0.56, -0.2, 0.72], scale: 0.78, split: [-3.25, -2.15, -2.45], weight: 0.62 }
   ];
 
   const sculptors = SCULPTURE_SPECS.map((spec, idx) => {
@@ -568,36 +593,59 @@ export function initLusionStage(canvas) {
     };
   });
 
-  // 5. Twin Sweeping Architectural Ribbons Bridging Chapters
-  const ribbonCurve = new THREE.CatmullRomCurve3([
-    new THREE.Vector3(-8.5, 2.4, -3.5),
-    new THREE.Vector3(-3.2, -1.1, -2.1),
-    new THREE.Vector3(0.4, 1.5, -1.8),
-    new THREE.Vector3(4.2, -0.9, -2.3),
-    new THREE.Vector3(8.8, 2.1, -3.8)
-  ]);
-  const ribbonGeo = new THREE.TubeGeometry(ribbonCurve, 120, 0.085, 14, false);
+  // 5. Twin Sweeping Architectural Ribbons (True Normal-Offset Companion Curve — Zero Intersections)
+  const ribbonCurve = new THREE.CatmullRomCurve3(
+    [
+      new THREE.Vector3(-11.5, 3.0, -4.1),
+      new THREE.Vector3(-7.0, 0.8, -3.1),
+      new THREE.Vector3(-3.2, -1.05, -2.2),
+      new THREE.Vector3(0.15, 1.25, -1.9),
+      new THREE.Vector3(3.6, -0.95, -2.25),
+      new THREE.Vector3(7.4, 0.95, -3.15),
+      new THREE.Vector3(11.6, 2.85, -4.2)
+    ],
+    false,
+    'centripetal'
+  );
+  const ribbonGeo = new THREE.TubeGeometry(ribbonCurve, 180, 0.075, 24, false);
   const ribbonMat = new THREE.MeshPhysicalMaterial({
     color: 0x1034a6,
-    roughness: 0.22,
-    metalness: 0.35,
+    roughness: 0.2,
+    metalness: 0.34,
     clearcoat: 1.0,
     clearcoatRoughness: 0.1,
-    envMapIntensity: 1.9,
+    envMapIntensity: 1.95,
     transparent: true,
-    opacity: 0.82
+    opacity: 0.78
   });
-  const accentCurveGeo = new THREE.TubeGeometry(ribbonCurve, 120, 0.025, 10, false);
-  const accentCurveMat = new THREE.MeshBasicMaterial({
+
+  // Compute true perpendicular offset points along Frenet frames so accent ribbon never clips main tube
+  const frameSamples = 40;
+  const frenet = ribbonCurve.computeFrenetFrames(frameSamples, false);
+  const accentPts = [];
+  for (let i = 0; i <= frameSamples; i++) {
+    const t = i / frameSamples;
+    const p = ribbonCurve.getPointAt(t);
+    const n = frenet.normals[i];
+    const b = frenet.binormals[i];
+    accentPts.push(p.clone().addScaledVector(n, 0.135).addScaledVector(b, 0.045));
+  }
+  const accentCurve = new THREE.CatmullRomCurve3(accentPts, false, 'centripetal');
+  const accentCurveGeo = new THREE.TubeGeometry(accentCurve, 180, 0.022, 16, false);
+  const accentCurveMat = new THREE.MeshPhysicalMaterial({
     color: 0xd90429,
+    roughness: 0.18,
+    metalness: 0.24,
+    clearcoat: 1.0,
+    clearcoatRoughness: 0.09,
+    envMapIntensity: 1.85,
     transparent: true,
-    opacity: 0.68
+    opacity: 0.74
   });
 
   const ribbonGroup = new THREE.Group();
   const ribbonMain = new THREE.Mesh(ribbonGeo, ribbonMat);
   const ribbonRedLine = new THREE.Mesh(accentCurveGeo, accentCurveMat);
-  ribbonRedLine.position.y = 0.095;
   ribbonGroup.add(ribbonMain, ribbonRedLine);
   scene.add(ribbonGroup);
 
@@ -761,11 +809,20 @@ export function initLusionStage(canvas) {
     }
   };
 
-  const handlePointerMove = (e) => updatePointerTarget(e.clientX, e.clientY);
+  const isCoarsePointer = window.matchMedia('(hover: none), (pointer: coarse)').matches;
+  const handlePointerMove = (e) => {
+    if (isCoarsePointer || e.pointerType !== 'mouse') return;
+    updatePointerTarget(e.clientX, e.clientY);
+  };
   const handleTouchMove = (e) => {
     if (e.touches && e.touches.length > 0) {
       updatePointerTarget(e.touches[0].clientX, e.touches[0].clientY);
     }
+  };
+  const handleTouchEnd = () => {
+    targetMouseX = 0;
+    targetMouseY = 0;
+    scheduleTick();
   };
 
   window.addEventListener('resize', handleResize);
@@ -776,6 +833,8 @@ export function initLusionStage(canvas) {
   });
   window.addEventListener('pointermove', handlePointerMove, { passive: true });
   window.addEventListener('touchmove', handleTouchMove, { passive: true });
+  window.addEventListener('touchend', handleTouchEnd, { passive: true });
+  window.addEventListener('touchcancel', handleTouchEnd, { passive: true });
 
   function renderFrame() {
     rafId = null;
@@ -794,8 +853,12 @@ export function initLusionStage(canvas) {
     }
 
     const k = sampleChapter(smoothScroll);
-    const isNarrow = window.innerWidth < 860;
-    const xMult = isNarrow ? 0.42 : 1.0;
+    const vw = window.innerWidth;
+    const isMobile = vw < 640;
+    const isTablet = vw >= 640 && vw <= 1024;
+    const isNarrow = vw < 860;
+    const xMult = isMobile ? 0.34 : isTablet ? 0.65 : 1.0;
+    const touchDamp = isCoarsePointer ? 0.45 : 1.0;
 
     bgUniforms.uPhase.value = interactionPhase;
     bgUniforms.uScroll.value = smoothScroll;
@@ -825,52 +888,67 @@ export function initLusionStage(canvas) {
       bgUniforms.uUseBands.value = 0.0;
     }
 
-    // Responsive camera adjustment so Hero cluster sits centered inside both Desktop & Mobile apertures
+    // Responsive camera adjustment so Hero cluster sits centered inside aperture on Desktop, Tablet & Mobile
     const heroFade = 1.0 - smoothstep01(smoothScroll * 4.5);
-    const mobileDrop = isNarrow ? heroFade * -0.52 : 0.0;
-    camera.fov = k.fov + (isNarrow ? 6 : 0);
+    const mobileDrop = isMobile ? heroFade * -1.48 : isNarrow ? heroFade * -0.78 : 0.0;
+    const scrolledDepthPush = isMobile ? smoothstep01(smoothScroll * 3.0) * 2.4 : isTablet ? smoothstep01(smoothScroll * 3.0) * 1.15 : 0.0;
+    camera.fov = k.fov + (isMobile ? 7 : isTablet ? 3 : 0);
     camera.updateProjectionMatrix();
     camera.position.set(
-      k.camX * xMult + smoothMouseX * 0.44,
-      k.camY + smoothMouseY * 0.26,
-      k.camZ + (isNarrow ? 2.4 : 0)
+      k.camX * xMult + smoothMouseX * 0.42 * touchDamp,
+      k.camY + smoothMouseY * 0.24 * touchDamp,
+      k.camZ + (isMobile ? 2.8 : isTablet ? 1.15 : 0) + scrolledDepthPush
     );
-    camera.lookAt(k.lookX * xMult + smoothMouseX * 0.14, k.lookY + smoothMouseY * 0.1, 0);
+    camera.lookAt(
+      k.lookX * xMult + smoothMouseX * 0.14 * touchDamp,
+      k.lookY + smoothMouseY * 0.1 * touchDamp,
+      0
+    );
 
     // Dynamic Studio Lights Follow Pointer & Chapter
     whiteKeyDir.intensity = k.whiteKey;
-    bluePoint.intensity = k.blueLight + mouseEnergy * 1.6;
-    redPoint.intensity = k.redLight + mouseEnergy * 1.8;
-    bluePoint.position.set(-4.0 + smoothMouseX * 3.8, 1.8 + smoothMouseY * 2.4, 4.2);
-    redPoint.position.set(3.8 - smoothMouseX * 3.2, -1.0 - smoothMouseY * 2.0, 4.2);
+    bluePoint.intensity = k.blueLight + mouseEnergy * 1.5 * touchDamp;
+    redPoint.intensity = k.redLight + mouseEnergy * 1.6 * touchDamp;
+    bluePoint.position.set(-4.0 + smoothMouseX * 3.6 * touchDamp, 1.8 + smoothMouseY * 2.2 * touchDamp, 4.2);
+    redPoint.position.set(3.8 - smoothMouseX * 3.0 * touchDamp, -1.0 - smoothMouseY * 1.8 * touchDamp, 4.2);
 
     // Sculpted Cluster Choreography + Magnetic Cursor Physics
-    const cScale = k.clusterScale * (isNarrow ? 0.84 : 1.0);
+    const cScale = k.clusterScale * (isMobile ? 0.72 : isTablet ? 0.88 : 1.0);
     clusterRoot.scale.setScalar(cScale);
-    clusterRoot.position.set(smoothMouseX * -0.18, k.clusterY + mobileDrop + smoothMouseY * -0.12, 0);
-    clusterRoot.rotation.set(k.clusterRotX + smoothMouseY * 0.08, k.clusterRotY + smoothMouseX * 0.14, 0);
+    clusterRoot.position.set(
+      smoothMouseX * -0.16 * touchDamp,
+      k.clusterY + mobileDrop + smoothMouseY * -0.1 * touchDamp,
+      0
+    );
+    clusterRoot.rotation.set(
+      k.clusterRotX + smoothMouseY * 0.07 * touchDamp,
+      k.clusterRotY + smoothMouseX * 0.13 * touchDamp,
+      0
+    );
 
     const worldCurX = smoothMouseX * 4.4;
     const worldCurY = smoothMouseY * 2.6 + (k.clusterY + mobileDrop) * 0.45;
+    const extraMobileSpread = isMobile ? smoothstep01(smoothScroll * 2.5) * 0.55 : 0.0;
     let objMoving = false;
 
     for (let i = 0; i < sculptors.length; i++) {
       const item = sculptors[i];
       const { spec, mesh } = item;
 
-      const baseX = (spec.hero[0] + spec.split[0] * k.split) * (isNarrow ? 0.62 : 1.0);
-      const baseY = spec.hero[1] + spec.split[1] * k.split;
-      const baseZ = spec.hero[2] + spec.split[2] * k.spreadZ;
+      const effSplit = k.split + extraMobileSpread;
+      const baseX = (spec.hero[0] + spec.split[0] * effSplit) * (isMobile ? 0.58 : isNarrow ? 0.72 : 1.0);
+      const baseY = spec.hero[1] + spec.split[1] * effSplit;
+      const baseZ = spec.hero[2] + spec.split[2] * (k.spreadZ + extraMobileSpread * 1.4);
 
       const dx = baseX - worldCurX;
       const dy = baseY - worldCurY;
       const dist = Math.hypot(dx, dy);
       const prox = dist < 2.8 ? (1.0 - dist / 2.8) : 0.0;
 
-      const targetOffX = (dx / Math.max(dist, 0.25)) * prox * 0.48 * spec.weight + smoothMouseX * 0.22 * spec.weight;
-      const targetOffY = (dy / Math.max(dist, 0.25)) * prox * 0.42 * spec.weight + smoothMouseY * 0.22 * spec.weight;
-      const targetRotX = smoothMouseY * 0.35 * spec.weight + prox * 0.45 * Math.sin(item.idx + 1.0);
-      const targetRotY = smoothMouseX * 0.42 * spec.weight + prox * 0.55 * Math.cos(item.idx + 0.5);
+      const targetOffX = ((dx / Math.max(dist, 0.25)) * prox * 0.44 * spec.weight + smoothMouseX * 0.2 * spec.weight) * touchDamp;
+      const targetOffY = ((dy / Math.max(dist, 0.25)) * prox * 0.38 * spec.weight + smoothMouseY * 0.2 * spec.weight) * touchDamp;
+      const targetRotX = (smoothMouseY * 0.32 * spec.weight + prox * 0.42 * Math.sin(item.idx + 1.0)) * touchDamp;
+      const targetRotY = (smoothMouseX * 0.38 * spec.weight + prox * 0.52 * Math.cos(item.idx + 0.5)) * touchDamp;
 
       if (!reducedMotion) {
         item.offsetX += (targetOffX - item.offsetX) * 0.09;
@@ -899,10 +977,21 @@ export function initLusionStage(canvas) {
       );
     }
 
-    // Chapter Ribbon Bridge Transformation
-    ribbonGroup.scale.setScalar(k.ribbonScale * (isNarrow ? 0.78 : 1.0));
-    ribbonGroup.position.set(smoothMouseX * 0.28, k.ribbonY + mobileDrop * 0.65 + smoothMouseY * 0.2, -1.0);
-    ribbonGroup.rotation.set(smoothScroll * 0.65 + smoothMouseY * 0.06, smoothMouseX * 0.1, k.ribbonRotZ);
+    // Chapter Ribbon Bridge Transformation (subtly softer over light editorial sections)
+    const ribbonOpacityEase = 1.0 - k.lightMix * 0.42;
+    ribbonMat.opacity = 0.78 * ribbonOpacityEase;
+    accentCurveMat.opacity = 0.74 * ribbonOpacityEase;
+    ribbonGroup.scale.setScalar(k.ribbonScale * (isMobile ? 0.72 : isTablet ? 0.88 : 1.0));
+    ribbonGroup.position.set(
+      smoothMouseX * 0.24 * touchDamp,
+      k.ribbonY + mobileDrop * (isMobile ? 0.92 : 0.68) + smoothMouseY * 0.18 * touchDamp,
+      -1.0
+    );
+    ribbonGroup.rotation.set(
+      smoothScroll * 0.62 + smoothMouseY * 0.05 * touchDamp,
+      smoothMouseX * 0.08 * touchDamp,
+      k.ribbonRotZ
+    );
 
     // Subtle Pointer-Reactive Spatial Dust
     const pCurX = smoothMouseX * 5.0;
@@ -957,6 +1046,8 @@ export function initLusionStage(canvas) {
       window.removeEventListener('scroll', handleNativeScroll);
       window.removeEventListener('pointermove', handlePointerMove);
       window.removeEventListener('touchmove', handleTouchMove);
+      window.removeEventListener('touchend', handleTouchEnd);
+      window.removeEventListener('touchcancel', handleTouchEnd);
       geos.disposeAll();
       ribbonGeo.dispose();
       ribbonMat.dispose();
