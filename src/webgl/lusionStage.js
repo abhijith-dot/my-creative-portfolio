@@ -389,6 +389,7 @@ export function initLusionStage(canvas) {
   }
 
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const isCoarsePointer = window.matchMedia('(hover: none), (pointer: coarse)').matches;
   let renderer;
 
   try {
@@ -396,14 +397,16 @@ export function initLusionStage(canvas) {
       canvas,
       antialias: true,
       alpha: false,
-      powerPreference: 'high-performance'
+      powerPreference: isCoarsePointer ? 'default' : 'high-performance'
     });
   } catch {
     document.body.classList.add('webgl-fallback');
     return { setScrollProgress: () => {}, destroy: () => {} };
   }
 
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  // Cap mobile DPR at 1.5x for ~44% fewer shaded pixels on mid/low-end phones while staying crisp
+  const maxDpr = isCoarsePointer ? 1.5 : 2;
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, maxDpr));
   renderer.setSize(window.innerWidth, window.innerHeight, false);
   renderer.setClearColor(0x091e63, 1);
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -429,7 +432,8 @@ export function initLusionStage(canvas) {
     uResolution: { value: new THREE.Vector2(window.innerWidth, window.innerHeight) },
     uBand1: { value: new THREE.Vector4(-10, -11, -12, -13) },
     uBand2: { value: new THREE.Vector4(-10, -11, -12, -13) },
-    uUseBands: { value: 0.0 }
+    uUseBands: { value: 0.0 },
+    uHighQuality: { value: isCoarsePointer ? 0.0 : 1.0 }
   };
 
   const bgMat = new THREE.ShaderMaterial({
@@ -455,6 +459,7 @@ export function initLusionStage(canvas) {
       uniform vec4 uBand1;
       uniform vec4 uBand2;
       uniform float uUseBands;
+      uniform float uHighQuality;
 
       float hash(vec2 p) {
         return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453123);
@@ -474,9 +479,11 @@ export function initLusionStage(canvas) {
       float fbm(vec2 p) {
         float v = 0.0;
         float a = 0.5;
+        mat2 rot = mat2(0.8, 0.6, -0.6, 0.8);
         for (int i = 0; i < 4; i++) {
+          if (i == 3 && uHighQuality < 0.5) break;
           v += a * noise(p);
-          p = mat2(0.8, 0.6, -0.6, 0.8) * p * 2.02;
+          p = rot * p * 2.02;
           a *= 0.5;
         }
         return v;
@@ -788,8 +795,8 @@ export function initLusionStage(canvas) {
   ribbonGroup.add(ribbonMain, ribbonRedLine);
   scene.add(ribbonGroup);
 
-  // 6. Subtle Cursor-Reactive Depth Motes (Settling Calmly When Stationary)
-  const P_COUNT = 380;
+  // 6. Subtle Cursor-Reactive Depth Motes (Adaptive Count for Mobile Efficiency)
+  const P_COUNT = isCoarsePointer ? 180 : 380;
   const pBase = new Float32Array(P_COUNT * 3);
   const pCurrent = new Float32Array(P_COUNT * 3);
   const pColors = new Float32Array(P_COUNT * 3);
@@ -875,6 +882,13 @@ export function initLusionStage(canvas) {
 
   let cachedBands = null;
   let lastScrollY = window.scrollY || 0;
+  let lastW = window.innerWidth;
+  let lastH = window.innerHeight;
+  let lastAspect = lastW / Math.max(lastH, 1);
+  let lastFov = camera.fov;
+  let lastOrientationLandscape = lastW > lastH;
+  let measureRaf = null;
+  let orientTimer = null;
 
   const measureSectionBounds = () => {
     const aboutEl = document.getElementById('about');
@@ -918,26 +932,61 @@ export function initLusionStage(canvas) {
     };
   };
 
+  const scheduleMeasure = () => {
+    if (measureRaf !== null) return;
+    measureRaf = requestAnimationFrame(() => {
+      measureRaf = null;
+      measureSectionBounds();
+      scheduleTick();
+    });
+  };
+
   measureSectionBounds();
   const bodyObserver = typeof ResizeObserver !== 'undefined'
     ? new ResizeObserver(() => {
-        measureSectionBounds();
-        scheduleTick();
+        scheduleMeasure();
       })
     : null;
   if (bodyObserver && document.body) {
     bodyObserver.observe(document.body);
   }
 
-  const handleResize = () => {
+  const syncRendererSize = (force = false) => {
     const w = window.innerWidth;
     const h = window.innerHeight;
+    const isNowLandscape = w > h;
+    const widthChanged = Math.abs(w - lastW) > 1;
+    const orientChanged = isNowLandscape !== lastOrientationLandscape;
+    const heightJump = Math.abs(h - lastH) > 130;
+
+    // Ignore minor mobile URL-bar vertical resizes during scrolling to avoid scroll jank
+    if (!force && isCoarsePointer && !widthChanged && !orientChanged && !heightJump) {
+      return;
+    }
+
+    lastW = w;
+    lastH = h;
+    lastOrientationLandscape = isNowLandscape;
+    lastAspect = w / Math.max(h, 1);
+
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, maxDpr));
     renderer.setSize(w, h, false);
-    camera.aspect = w / h;
+    camera.aspect = lastAspect;
     camera.updateProjectionMatrix();
     bgUniforms.uResolution.value.set(w, h);
     measureSectionBounds();
     scheduleTick();
+  };
+
+  const handleResize = () => syncRendererSize(false);
+
+  const handleOrientationChange = () => {
+    if (orientTimer !== null) clearTimeout(orientTimer);
+    requestAnimationFrame(() => syncRendererSize(true));
+    orientTimer = window.setTimeout(() => {
+      orientTimer = null;
+      syncRendererSize(true);
+    }, 220);
   };
 
   const handleNativeScroll = () => {
@@ -948,32 +997,25 @@ export function initLusionStage(canvas) {
     }
   };
 
-  const isCoarsePointer = window.matchMedia('(hover: none), (pointer: coarse)').matches;
   const handlePointerMove = (e) => {
     if (isCoarsePointer || e.pointerType !== 'mouse') return;
     updatePointerTarget(e.clientX, e.clientY);
   };
-  const handleTouchMove = (e) => {
-    if (e.touches && e.touches.length > 0) {
-      updatePointerTarget(e.touches[0].clientX, e.touches[0].clientY);
-    }
-  };
-  const handleTouchEnd = () => {
-    targetMouseX = 0;
-    targetMouseY = 0;
-    scheduleTick();
-  };
 
-  window.addEventListener('resize', handleResize);
+  const orientMedia = typeof window.matchMedia === 'function' ? window.matchMedia('(orientation: landscape)') : null;
+
+  window.addEventListener('resize', handleResize, { passive: true });
+  window.addEventListener('orientationchange', handleOrientationChange, { passive: true });
+  if (orientMedia && typeof orientMedia.addEventListener === 'function') {
+    orientMedia.addEventListener('change', handleOrientationChange);
+  }
   window.addEventListener('scroll', handleNativeScroll, { passive: true });
   window.addEventListener('load', () => {
-    measureSectionBounds();
-    scheduleTick();
+    syncRendererSize(true);
   });
-  window.addEventListener('pointermove', handlePointerMove, { passive: true });
-  window.addEventListener('touchmove', handleTouchMove, { passive: true });
-  window.addEventListener('touchend', handleTouchEnd, { passive: true });
-  window.addEventListener('touchcancel', handleTouchEnd, { passive: true });
+  if (!isCoarsePointer) {
+    window.addEventListener('pointermove', handlePointerMove, { passive: true });
+  }
 
   function renderFrame() {
     rafId = null;
@@ -983,7 +1025,9 @@ export function initLusionStage(canvas) {
     const myDelta = targetMouseY - smoothMouseY;
 
     if (!reducedMotion) {
-      smoothScroll += scrollDelta * 0.11;
+      // Tighter scroll follow on touch devices so 3D feels directly linked to thumb momentum
+      const scrollEase = isCoarsePointer ? 0.22 : 0.11;
+      smoothScroll += scrollDelta * scrollEase;
       smoothMouseX += mxDelta * 0.085;
       smoothMouseY += myDelta * 0.085;
       interactionPhase += Math.hypot(mxDelta, myDelta) * 0.7;
@@ -992,12 +1036,14 @@ export function initLusionStage(canvas) {
     }
 
     const k = sampleChapter(smoothScroll);
-    const vw = window.innerWidth;
-    const isMobile = vw < 640;
-    const isTablet = vw >= 640 && vw <= 1024;
-    const isNarrow = vw < 860;
-    const xMult = isMobile ? 0.34 : isTablet ? 0.65 : 1.0;
-    const touchDamp = isCoarsePointer ? 0.45 : 1.0;
+    const vw = lastW;
+    const vh = Math.max(lastH, 1);
+    const isLandscapePhone = vh <= 520 && vw > vh;
+    const isMobilePortrait = !isLandscapePhone && vw < 640;
+    const isTablet = !isLandscapePhone && !isMobilePortrait && vw <= 1024;
+    const isNarrow = isMobilePortrait || (!isLandscapePhone && vw < 860);
+    const xMult = isMobilePortrait ? 0.34 : isLandscapePhone ? 0.85 : isTablet ? 0.65 : 1.0;
+    const touchDamp = isCoarsePointer ? 0.0 : 1.0;
 
     bgUniforms.uPhase.value = interactionPhase;
     bgUniforms.uScroll.value = smoothScroll;
@@ -1027,16 +1073,26 @@ export function initLusionStage(canvas) {
       bgUniforms.uUseBands.value = 0.0;
     }
 
-    // Responsive camera adjustment so Hero cluster sits centered inside aperture on Desktop, Tablet & Mobile
+    // Responsive camera adjustment across Desktop, Tablet, Mobile Portrait & Mobile Landscape
     const heroFade = 1.0 - smoothstep01(smoothScroll * 4.5);
-    const mobileDrop = isMobile ? heroFade * -1.48 : isNarrow ? heroFade * -0.78 : 0.0;
-    const scrolledDepthPush = isMobile ? smoothstep01(smoothScroll * 3.0) * 2.4 : isTablet ? smoothstep01(smoothScroll * 3.0) * 1.15 : 0.0;
-    camera.fov = k.fov + (isMobile ? 7 : isTablet ? 3 : 0);
-    camera.updateProjectionMatrix();
+    const mobileDrop = isMobilePortrait ? heroFade * -1.48 : isLandscapePhone ? heroFade * -1.45 : isNarrow ? heroFade * -0.42 : 0.0;
+    const scrolledDepthPush = isMobilePortrait
+      ? smoothstep01(smoothScroll * 3.0) * 2.4
+      : isLandscapePhone
+        ? smoothstep01(smoothScroll * 3.0) * 1.35
+        : isTablet
+          ? smoothstep01(smoothScroll * 3.0) * 1.15
+          : 0.0;
+    const targetFov = k.fov + (isMobilePortrait ? 7 : isLandscapePhone ? 4 : isTablet ? 3 : 0);
+    if (Math.abs(targetFov - lastFov) > 0.01) {
+      camera.fov = targetFov;
+      lastFov = targetFov;
+      camera.updateProjectionMatrix();
+    }
     camera.position.set(
       k.camX * xMult + smoothMouseX * 0.42 * touchDamp,
       k.camY + smoothMouseY * 0.24 * touchDamp,
-      k.camZ + (isMobile ? 2.8 : isTablet ? 1.15 : 0) + scrolledDepthPush
+      k.camZ + (isMobilePortrait ? 2.8 : isLandscapePhone ? 1.85 : isTablet ? 1.15 : 0) + scrolledDepthPush
     );
     camera.lookAt(
       k.lookX * xMult + smoothMouseX * 0.14 * touchDamp,
@@ -1052,11 +1108,12 @@ export function initLusionStage(canvas) {
     redPoint.position.set(3.8 - smoothMouseX * 3.0 * touchDamp, -1.0 - smoothMouseY * 1.8 * touchDamp, 4.2);
 
     // Sculpted Cluster Choreography + Magnetic Cursor Physics
-    const cScale = k.clusterScale * (isMobile ? 0.72 : isTablet ? 0.88 : 1.0);
+    const cScale = k.clusterScale * (isMobilePortrait ? 0.72 : isLandscapePhone ? 0.62 : isTablet ? 0.88 : 1.0);
+    const effectiveClusterY = isLandscapePhone ? k.clusterY * 0.58 : k.clusterY;
     clusterRoot.scale.setScalar(cScale);
     clusterRoot.position.set(
       smoothMouseX * -0.16 * touchDamp,
-      k.clusterY + mobileDrop + smoothMouseY * -0.1 * touchDamp,
+      effectiveClusterY + mobileDrop + smoothMouseY * -0.1 * touchDamp,
       0
     );
     clusterRoot.rotation.set(
@@ -1066,8 +1123,8 @@ export function initLusionStage(canvas) {
     );
 
     const worldCurX = smoothMouseX * 4.4;
-    const worldCurY = smoothMouseY * 2.6 + (k.clusterY + mobileDrop) * 0.45;
-    const extraMobileSpread = isMobile ? smoothstep01(smoothScroll * 2.5) * 0.55 : 0.0;
+    const worldCurY = smoothMouseY * 2.6 + (effectiveClusterY + mobileDrop) * 0.45;
+    const extraMobileSpread = isMobilePortrait ? smoothstep01(smoothScroll * 2.5) * 0.55 : isLandscapePhone ? smoothstep01(smoothScroll * 2.5) * 0.35 : 0.0;
     let objMoving = false;
 
     for (let i = 0; i < sculptors.length; i++) {
@@ -1075,8 +1132,8 @@ export function initLusionStage(canvas) {
       const { spec, mesh } = item;
 
       const effSplit = k.split + extraMobileSpread;
-      const baseX = (spec.hero[0] + spec.split[0] * effSplit) * (isMobile ? 0.58 : isNarrow ? 0.72 : 1.0);
-      const baseY = spec.hero[1] + spec.split[1] * effSplit;
+      const baseX = (spec.hero[0] + spec.split[0] * effSplit) * (isMobilePortrait ? 0.58 : isLandscapePhone ? 0.96 : isNarrow ? 0.72 : 1.0);
+      const baseY = (spec.hero[1] + spec.split[1] * effSplit) * (isLandscapePhone ? 0.76 : 1.0);
       const baseZ = spec.hero[2] + spec.split[2] * (k.spreadZ + extraMobileSpread * 1.4);
 
       const dx = baseX - worldCurX;
@@ -1118,12 +1175,12 @@ export function initLusionStage(canvas) {
 
     // Chapter Ribbon Bridge Transformation (subtly softer over light editorial sections)
     const ribbonOpacityEase = 1.0 - k.lightMix * 0.42;
-    ribbonMat.opacity = 0.78 * ribbonOpacityEase;
-    accentCurveMat.opacity = 0.74 * ribbonOpacityEase;
-    ribbonGroup.scale.setScalar(k.ribbonScale * (isMobile ? 0.72 : isTablet ? 0.88 : 1.0));
+    ribbonMat.opacity = 0.8 * ribbonOpacityEase;
+    accentCurveMat.opacity = 0.78 * ribbonOpacityEase;
+    ribbonGroup.scale.setScalar(k.ribbonScale * (isMobilePortrait ? 0.72 : isLandscapePhone ? 0.64 : isTablet ? 0.88 : 1.0));
     ribbonGroup.position.set(
       smoothMouseX * 0.24 * touchDamp,
-      k.ribbonY + mobileDrop * (isMobile ? 0.92 : 0.68) + smoothMouseY * 0.18 * touchDamp,
+      (isLandscapePhone ? k.ribbonY * 0.58 : k.ribbonY) + mobileDrop * (isMobilePortrait || isLandscapePhone ? 0.92 : 0.68) + smoothMouseY * 0.18 * touchDamp,
       -1.0
     );
     ribbonGroup.rotation.set(
@@ -1132,26 +1189,34 @@ export function initLusionStage(canvas) {
       k.ribbonRotZ
     );
 
-    // Subtle Pointer-Reactive Spatial Dust
-    const pCurX = smoothMouseX * 5.0;
-    const pCurY = smoothMouseY * 3.0;
-    for (let i = 0; i < P_COUNT; i++) {
-      const ix = i * 3;
-      const d = pDepth[i];
-      const bx = pBase[ix] + smoothMouseX * 0.55 * d;
-      const by = pBase[ix + 1] + Math.sin(bx * 0.35 + smoothScroll * 5.0) * 0.25 + smoothMouseY * 0.45 * d;
-      const bz = pBase[ix + 2] + ((smoothScroll * 5.2 + i * 0.01) % 4.0) - 2.0;
+    // Subtle Pointer-Reactive Spatial Dust (skip buffer upload when stationary)
+    const needParticles = isDirty || Math.abs(scrollDelta) > 0.0001 || Math.abs(mxDelta) > 0.0001 || Math.abs(myDelta) > 0.0001;
+    if (needParticles) {
+      const pCurX = smoothMouseX * 5.0 * touchDamp;
+      const pCurY = smoothMouseY * 3.0 * touchDamp;
+      for (let i = 0; i < P_COUNT; i++) {
+        const ix = i * 3;
+        const d = pDepth[i];
+        const bx = pBase[ix] + smoothMouseX * 0.55 * d * touchDamp;
+        const by = pBase[ix + 1] + Math.sin(bx * 0.35 + smoothScroll * 5.0) * 0.25 + smoothMouseY * 0.45 * d * touchDamp;
+        const bz = pBase[ix + 2] + ((smoothScroll * 5.2 + i * 0.01) % 4.0) - 2.0;
 
-      const dx = bx - pCurX;
-      const dy = by - pCurY;
-      const d2 = dx * dx + dy * dy;
-      const push = d2 < 4.2 ? (1.0 - d2 / 4.2) * 0.55 : 0.0;
-
-      pCurrent[ix] = bx + dx * push;
-      pCurrent[ix + 1] = by + dy * push;
-      pCurrent[ix + 2] = bz;
+        if (isCoarsePointer) {
+          pCurrent[ix] = bx;
+          pCurrent[ix + 1] = by;
+          pCurrent[ix + 2] = bz;
+        } else {
+          const dx = bx - pCurX;
+          const dy = by - pCurY;
+          const d2 = dx * dx + dy * dy;
+          const push = d2 < 4.2 ? (1.0 - d2 / 4.2) * 0.55 : 0.0;
+          pCurrent[ix] = bx + dx * push;
+          pCurrent[ix + 1] = by + dy * push;
+          pCurrent[ix + 2] = bz;
+        }
+      }
+      pAttr.needsUpdate = true;
     }
-    pAttr.needsUpdate = true;
 
     renderer.render(scene, camera);
 
@@ -1180,13 +1245,18 @@ export function initLusionStage(canvas) {
     },
     destroy: () => {
       if (rafId !== null) cancelAnimationFrame(rafId);
+      if (measureRaf !== null) cancelAnimationFrame(measureRaf);
+      if (orientTimer !== null) clearTimeout(orientTimer);
       if (bodyObserver) bodyObserver.disconnect();
       window.removeEventListener('resize', handleResize);
+      window.removeEventListener('orientationchange', handleOrientationChange);
+      if (orientMedia && typeof orientMedia.removeEventListener === 'function') {
+        orientMedia.removeEventListener('change', handleOrientationChange);
+      }
       window.removeEventListener('scroll', handleNativeScroll);
-      window.removeEventListener('pointermove', handlePointerMove);
-      window.removeEventListener('touchmove', handleTouchMove);
-      window.removeEventListener('touchend', handleTouchEnd);
-      window.removeEventListener('touchcancel', handleTouchEnd);
+      if (!isCoarsePointer) {
+        window.removeEventListener('pointermove', handlePointerMove);
+      }
       geos.disposeAll();
       ribbonGeo.dispose();
       ribbonMat.dispose();

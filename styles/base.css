@@ -23,9 +23,12 @@ body {
   overflow-x: clip;
 }
 
+html.modal-open,
 body.modal-open,
+html.menu-open,
 body.menu-open {
   overflow: hidden;
+  overscroll-behavior: none;
 }
 
 /* Continuous Flowing WebGL Multi-Layer Gradient & 3D World */
@@ -36,6 +39,7 @@ body.menu-open {
   height: 100%;
   z-index: 0;
   pointer-events: none;
+  transform: translateZ(0);
 }
 
 body.webgl-fallback::before {
@@ -65,6 +69,7 @@ button,
 a {
   color: inherit;
   font-family: inherit;
+  touch-action: manipulation;
 }
 
 :focus-visible {
@@ -439,6 +444,30 @@ body.webgl-fallback .surface-sunlit-gradient {
 @media (max-width: 390px) {
   .container {
     width: calc(100% - 1.5rem);
+  }
+}
+
+@media (max-height: 540px) and (orientation: landscape) {
+  :root {
+    --nav-height: 56px;
+    --section-pad-y: clamp(2.6rem, 7.5vh, 3.6rem);
+  }
+
+  .container {
+    width: min(var(--container-max), calc(100% - max(2.25rem, env(safe-area-inset-left) + env(safe-area-inset-right))));
+  }
+
+  .section-title {
+    font-size: clamp(1.85rem, 6.2vh, 2.55rem);
+  }
+
+  .section-header {
+    padding-bottom: 1.15rem;
+    margin-bottom: 1.85rem;
+  }
+
+  .scroll-progress-rail {
+    display: none;
   }
 }
 

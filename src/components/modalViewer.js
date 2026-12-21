@@ -19,6 +19,7 @@ export function initModalViewer() {
 
   let activeVideo = null;
   let lastTriggerEl = null;
+  let lastActionTs = 0;
 
   const stopActiveVideo = () => {
     if (activeVideo) {
@@ -31,9 +32,11 @@ export function initModalViewer() {
 
   const close = () => {
     if (!backdrop.classList.contains('is-open')) return;
+    lastActionTs = performance.now();
     stopActiveVideo();
     backdrop.classList.remove('is-open');
     backdrop.setAttribute('aria-hidden', 'true');
+    document.documentElement.classList.remove('modal-open');
     document.body.classList.remove('modal-open');
     stageEl.innerHTML = '';
 
@@ -44,6 +47,9 @@ export function initModalViewer() {
   };
 
   const open = (item, triggerEl = null) => {
+    const now = performance.now();
+    if (now - lastActionTs < 220) return;
+    lastActionTs = now;
     stopActiveVideo();
     lastTriggerEl = triggerEl;
 
@@ -128,6 +134,7 @@ export function initModalViewer() {
 
     backdrop.classList.add('is-open');
     backdrop.setAttribute('aria-hidden', 'false');
+    document.documentElement.classList.add('modal-open');
     document.body.classList.add('modal-open');
 
     if (closeBtn) {

@@ -353,6 +353,46 @@ body.is-loading::-webkit-scrollbar {
   }
 }
 
+@media (max-height: 540px) and (orientation: landscape) {
+  .loader-portrait-rig {
+    align-items: flex-start;
+    padding-top: 2svh;
+  }
+
+  .loader-portrait-stage {
+    height: 78svh;
+    max-width: 48vw;
+  }
+
+  .loader-stage {
+    gap: 0.45rem;
+    padding-block: 0.75rem max(0.85rem, env(safe-area-inset-bottom));
+  }
+
+  .loader-kicker {
+    font-size: 0.62rem;
+    letter-spacing: 0.2em;
+  }
+
+  .loader-name {
+    font-size: clamp(1.65rem, 8.5svh, 2.35rem);
+  }
+
+  .loader-role {
+    font-size: 0.78rem;
+    margin-top: 0.1rem;
+  }
+
+  .loader-meter {
+    width: min(320px, 58vw);
+    gap: 0.35rem;
+  }
+
+  .loader-percent {
+    font-size: 1.15rem;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .loader-portrait-stage,
   .loader-atmosphere {

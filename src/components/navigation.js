@@ -16,6 +16,7 @@ export function initNavigation() {
     menuOverlay.classList.toggle('is-open', open);
     menuOverlay.setAttribute('aria-hidden', String(!open));
     menuToggleBtn.setAttribute('aria-expanded', String(open));
+    document.documentElement.classList.toggle('menu-open', open);
     document.body.classList.toggle('menu-open', open);
 
     const labelSpan = menuToggleBtn.querySelector('.menu-toggle-text');
@@ -99,7 +100,7 @@ export function initNavigation() {
       return;
     }
 
-    const triggerOffset = 190;
+    const triggerOffset = Math.min(190, Math.round(window.innerHeight * 0.28));
     let activeId = sections[0].id;
     for (const sec of sections) {
       if (sec.getBoundingClientRect().top <= triggerOffset) {

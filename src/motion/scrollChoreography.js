@@ -1,8 +1,9 @@
 /**
  * Bidirectional Experimental Atelier Scroll Choreography.
  * - Scrubs WebGL chapter transitions & light/dark polarity shifts continuously (0% <-> 100%).
- * - Performs reversible CSS clip-path mask reveals on portrait & exhibition sections.
- * - Maintains full legibility and zero stuck states under rapid direction changes.
+ * - Adapts timings, drift amplitudes, and scrub tightness consistently across desktop,
+ *   tablet, mobile portrait, and mobile landscape — recalculating cleanly on orientation changes
+ *   without resetting or rebuilding timelines.
  */
 export function initScrollChoreography(lusionStage) {
   const progressFillEl = document.getElementById('scroll-progress-fill');
@@ -14,12 +15,29 @@ export function initScrollChoreography(lusionStage) {
   const { gsap, ScrollTrigger } = window;
   gsap.registerPlugin(ScrollTrigger);
 
+  const isCoarsePointer = window.matchMedia('(hover: none), (pointer: coarse)').matches;
+  // Prevent mobile URL-bar show/hide from forcing full ScrollTrigger recalculations or jumps
+  ScrollTrigger.config({
+    ignoreMobileResize: true,
+    autoRefreshEvents: 'visibilitychange,DOMContentLoaded,load'
+  });
+
+  const isLandscapePhone = () => window.innerHeight <= 540 && window.innerWidth > window.innerHeight;
+  const getScale = () => {
+    const w = window.innerWidth;
+    if (isLandscapePhone()) return 0.45;
+    if (w <= 640) return 0.28;
+    if (w <= 1024) return 0.58;
+    return 1;
+  };
+  const scrubVal = (desktopVal, touchVal) => (isCoarsePointer ? touchVal : desktopVal);
+
   // Master Scroll Progress -> 3D WebGL Polarity/Chapters + Edge Scroll Rail
   ScrollTrigger.create({
     trigger: 'main',
     start: 'top top',
     end: 'bottom bottom',
-    scrub: 0.25,
+    scrub: scrubVal(0.25, 0.12),
     invalidateOnRefresh: true,
     onUpdate: (self) => {
       if (progressFillEl) {
@@ -31,14 +49,7 @@ export function initScrollChoreography(lusionStage) {
     }
   });
 
-  const getScale = () => {
-    const w = window.innerWidth;
-    if (w <= 640) return 0.34;
-    if (w <= 1024) return 0.62;
-    return 1;
-  };
-
-  // 01. OPENING HERO -> ABOUT: Typographic opposing split & aperture expansion synced to sticky dwell
+  // 01. OPENING HERO -> ABOUT: Consistent opposing split & aperture choreography in portrait & landscape
   const heroSection = document.getElementById('home');
   if (heroSection) {
     const heroTl = gsap.timeline({
@@ -47,20 +58,21 @@ export function initScrollChoreography(lusionStage) {
         start: 'top top',
         end: () => {
           const extra = heroSection.offsetHeight - window.innerHeight;
-          return `+=${Math.round(extra > 60 ? extra * 0.92 : window.innerHeight * 0.65)}`;
+          if (extra > 60) return `+=${Math.round(extra * 0.92)}`;
+          return `+=${Math.round(window.innerHeight * (isLandscapePhone() ? 0.85 : 0.72))}`;
         },
-        scrub: 0.3,
+        scrub: scrubVal(0.3, 0.15),
         invalidateOnRefresh: true
       }
     });
 
     heroTl
-      .fromTo('.hero-line-top', { x: 0, y: 0, opacity: 1 }, { x: () => -64 * getScale(), y: -28, opacity: 0.1, ease: 'none' }, 0)
-      .fromTo('.hero-line-bottom', { x: 0, y: 0, opacity: 1 }, { x: () => 64 * getScale(), y: -16, opacity: 0.1, ease: 'none' }, 0)
-      .fromTo('.hero-side', { y: 0, opacity: 1 }, { y: -34, opacity: 0.08, ease: 'none' }, 0)
-      .fromTo('.hero-kicker', { y: 0, opacity: 1 }, { y: -16, opacity: 0, ease: 'none' }, 0)
-      .fromTo('.hero-stage-frame', { scale: 1, opacity: 1 }, { scale: () => (window.innerWidth <= 640 ? 1.08 : 1.24), opacity: 0, ease: 'none' }, 0)
-      .fromTo('.hero-scroll-bar', { y: 0, opacity: 1 }, { y: 18, opacity: 0, ease: 'none' }, 0);
+      .fromTo('.hero-line-top', { x: 0, y: 0, opacity: 1 }, { x: () => -64 * getScale(), y: () => (isLandscapePhone() ? -14 : -28), opacity: 0.12, ease: 'none' }, 0)
+      .fromTo('.hero-line-bottom', { x: 0, y: 0, opacity: 1 }, { x: () => 64 * getScale(), y: () => (isLandscapePhone() ? -8 : -16), opacity: 0.12, ease: 'none' }, 0)
+      .fromTo('.hero-side', { y: 0, opacity: 1 }, { y: () => (isLandscapePhone() ? -16 : -34), opacity: 0.1, ease: 'none' }, 0)
+      .fromTo('.hero-kicker', { y: 0, opacity: 1 }, { y: () => (isLandscapePhone() ? -10 : -16), opacity: 0, ease: 'none' }, 0)
+      .fromTo('.hero-stage-frame', { scale: 1, opacity: 1 }, { scale: () => (isLandscapePhone() ? 1.06 : window.innerWidth <= 640 ? 1.08 : 1.24), opacity: 0, ease: 'none' }, 0)
+      .fromTo('.hero-scroll-bar', { y: 0, opacity: 1 }, { y: 14, opacity: 0, ease: 'none' }, 0);
   }
 
   // 02. ABOUT ME: Bidirectional Clip-Path Portrait Curtain Reveal + Editorial Copy Drift
@@ -72,17 +84,17 @@ export function initScrollChoreography(lusionStage) {
     if (aboutPortrait) {
       gsap.fromTo(
         aboutPortrait,
-        { clipPath: 'inset(14% 0% 0% 0%)', scale: 0.92, y: 48 },
+        { clipPath: 'inset(12% 0% 0% 0%)', scale: 0.94, y: () => (isLandscapePhone() ? 22 : 44) },
         {
           clipPath: 'inset(0% 0% 0% 0%)',
           scale: 1,
-          y: -18,
+          y: () => (isLandscapePhone() ? -6 : -16),
           ease: 'none',
           scrollTrigger: {
             trigger: aboutSection,
-            start: 'top 92%',
-            end: 'top 38%',
-            scrub: 0.75,
+            start: 'top 94%',
+            end: () => (isLandscapePhone() ? 'top 46%' : 'top 38%'),
+            scrub: scrubVal(0.68, 0.25),
             invalidateOnRefresh: true
           }
         }
@@ -92,7 +104,7 @@ export function initScrollChoreography(lusionStage) {
     if (aboutCopy) {
       gsap.fromTo(
         aboutCopy,
-        { x: () => 48 * getScale(), opacity: 0.78 },
+        { x: () => 48 * getScale(), opacity: 0.8 },
         {
           x: 0,
           opacity: 1,
@@ -101,7 +113,7 @@ export function initScrollChoreography(lusionStage) {
             trigger: aboutSection,
             start: 'top 94%',
             end: 'top 66%',
-            scrub: 0.68,
+            scrub: scrubVal(0.65, 0.25),
             invalidateOnRefresh: true
           }
         }
@@ -114,16 +126,16 @@ export function initScrollChoreography(lusionStage) {
   allBandHeaders.forEach((header) => {
     gsap.fromTo(
       header,
-      { y: 30, opacity: 0.78 },
+      { y: () => (isLandscapePhone() ? 16 : 28), opacity: 0.8 },
       {
         y: 0,
         opacity: 1,
         ease: 'none',
         scrollTrigger: {
           trigger: header,
-          start: 'top 95%',
-          end: 'top 70%',
-          scrub: 0.65,
+          start: 'top 96%',
+          end: 'top 72%',
+          scrub: scrubVal(0.6, 0.22),
           invalidateOnRefresh: true
         }
       }
@@ -138,33 +150,35 @@ export function initScrollChoreography(lusionStage) {
 
     gsap.fromTo(
       host,
-      { scale: 0.94, y: 28 },
+      { scale: 0.95, y: () => (isLandscapePhone() ? 16 : 26) },
       {
         scale: 1,
         y: 0,
         ease: 'none',
         scrollTrigger: {
           trigger: host,
-          start: 'top 95%',
-          end: 'top 65%',
-          scrub: 0.72,
+          start: 'top 96%',
+          end: 'top 68%',
+          scrub: scrubVal(0.65, 0.22),
           invalidateOnRefresh: true
         }
       }
     );
 
     const shell = host.querySelector('.marquee-shell') || host;
+    // Skip horizontal container drift on phones so vertical thumb momentum never fights sideways motion
+    const drift = () => (window.innerWidth <= 640 || isLandscapePhone() ? 0 : window.innerWidth <= 1024 ? 26 : 56);
     gsap.fromTo(
       shell,
-      { x: () => dir * (window.innerWidth <= 640 ? 12 : window.innerWidth <= 1024 ? 32 : 60) },
+      { x: () => dir * drift() },
       {
-        x: () => dir * (window.innerWidth <= 640 ? -12 : window.innerWidth <= 1024 ? -32 : -60),
+        x: () => dir * -drift(),
         ease: 'none',
         scrollTrigger: {
           trigger: host,
           start: 'top bottom',
           end: 'bottom top',
-          scrub: 0.7,
+          scrub: scrubVal(0.7, 0.25),
           invalidateOnRefresh: true
         }
       }
@@ -178,16 +192,17 @@ export function initScrollChoreography(lusionStage) {
       const sign = idx % 2 === 0 ? -1 : 1;
       gsap.fromTo(
         row,
-        { x: () => sign * (window.innerWidth <= 640 ? 8 : 24 * getScale()), opacity: 0.82 },
+        { x: () => sign * (window.innerWidth <= 640 ? 0 : 22 * getScale()), y: () => (window.innerWidth <= 640 ? 16 : 0), opacity: 0.84 },
         {
           x: 0,
+          y: 0,
           opacity: 1,
           ease: 'none',
           scrollTrigger: {
             trigger: row,
-            start: 'top 95%',
+            start: 'top 96%',
             end: 'top 78%',
-            scrub: 0.55,
+            scrub: scrubVal(0.55, 0.2),
             invalidateOnRefresh: true
           }
         }
@@ -201,16 +216,16 @@ export function initScrollChoreography(lusionStage) {
     expSection.querySelectorAll('.cred-row').forEach((row) => {
       gsap.fromTo(
         row,
-        { y: 42, opacity: 0.78 },
+        { y: () => (isLandscapePhone() ? 22 : 40), opacity: 0.8 },
         {
           y: 0,
           opacity: 1,
           ease: 'none',
           scrollTrigger: {
             trigger: row,
-            start: 'top 95%',
-            end: 'top 68%',
-            scrub: 0.7,
+            start: 'top 96%',
+            end: 'top 70%',
+            scrub: scrubVal(0.65, 0.22),
             invalidateOnRefresh: true
           }
         }
@@ -222,16 +237,16 @@ export function initScrollChoreography(lusionStage) {
   document.querySelectorAll('.section-header').forEach((header) => {
     gsap.fromTo(
       header,
-      { y: 32, opacity: 0.76 },
+      { y: () => (isLandscapePhone() ? 18 : 30), opacity: 0.78 },
       {
         y: 0,
         opacity: 1,
         ease: 'none',
         scrollTrigger: {
           trigger: header,
-          start: 'top 95%',
-          end: 'top 70%',
-          scrub: 0.65,
+          start: 'top 96%',
+          end: 'top 72%',
+          scrub: scrubVal(0.6, 0.22),
           invalidateOnRefresh: true
         }
       }
@@ -245,7 +260,7 @@ export function initScrollChoreography(lusionStage) {
     if (contactHeadline) {
       gsap.fromTo(
         contactHeadline,
-        { scale: 0.94, y: 34 },
+        { scale: 0.95, y: () => (isLandscapePhone() ? 18 : 32) },
         {
           scale: 1,
           y: 0,
@@ -253,8 +268,8 @@ export function initScrollChoreography(lusionStage) {
           scrollTrigger: {
             trigger: contactSection,
             start: 'top 96%',
-            end: 'top 72%',
-            scrub: 0.65,
+            end: () => (isLandscapePhone() ? 'top 76%' : 'top 72%'),
+            scrub: scrubVal(0.62, 0.22),
             invalidateOnRefresh: true
           }
         }
@@ -263,18 +278,49 @@ export function initScrollChoreography(lusionStage) {
   }
 
   let resizeTimer = null;
+  let orientTimer = null;
+  let lastW = window.innerWidth;
+  let lastLandscape = window.innerWidth > window.innerHeight;
+
   const refreshTriggers = () => {
     ScrollTrigger.refresh();
     if (lusionStage && typeof lusionStage.refreshBounds === 'function') {
       lusionStage.refreshBounds();
     }
   };
+
+  const handleOrientationChange = () => {
+    if (orientTimer) window.clearTimeout(orientTimer);
+    requestAnimationFrame(() => {
+      refreshTriggers();
+      lastW = window.innerWidth;
+      lastLandscape = window.innerWidth > window.innerHeight;
+    });
+    orientTimer = window.setTimeout(() => {
+      orientTimer = null;
+      refreshTriggers();
+    }, 240);
+  };
+
+  const orientMedia = typeof window.matchMedia === 'function' ? window.matchMedia('(orientation: landscape)') : null;
   window.addEventListener('load', refreshTriggers);
+  window.addEventListener('orientationchange', handleOrientationChange, { passive: true });
+  if (orientMedia && typeof orientMedia.addEventListener === 'function') {
+    orientMedia.addEventListener('change', handleOrientationChange);
+  }
   window.addEventListener(
     'resize',
     () => {
+      const nowW = window.innerWidth;
+      const nowLandscape = nowW > window.innerHeight;
+      // Ignore mobile vertical URL-bar jitter so scrolling never stalls or jumps
+      if (isCoarsePointer && Math.abs(nowW - lastW) <= 1 && nowLandscape === lastLandscape) {
+        return;
+      }
+      lastW = nowW;
+      lastLandscape = nowLandscape;
       if (resizeTimer) window.clearTimeout(resizeTimer);
-      resizeTimer = window.setTimeout(refreshTriggers, 140);
+      resizeTimer = window.setTimeout(refreshTriggers, 160);
     },
     { passive: true }
   );

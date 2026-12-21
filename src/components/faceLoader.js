@@ -31,14 +31,22 @@ export function initFaceLoader({ onComplete } = {}) {
   if (particleCanvas && !reducedMotion) {
     const ctx = particleCanvas.getContext('2d');
     if (ctx) {
+      const isTouch = window.matchMedia('(hover: none), (pointer: coarse)').matches;
+      const dpr = Math.min(window.devicePixelRatio || 1, isTouch ? 1.5 : 2);
       resizeCanvas = () => {
-        particleCanvas.width = window.innerWidth;
-        particleCanvas.height = window.innerHeight;
+        const w = window.innerWidth;
+        const h = window.innerHeight;
+        particleCanvas.width = Math.round(w * dpr);
+        particleCanvas.height = Math.round(h * dpr);
+        particleCanvas.style.width = `${w}px`;
+        particleCanvas.style.height = `${h}px`;
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       };
       resizeCanvas();
       window.addEventListener('resize', resizeCanvas);
 
-      const dots = Array.from({ length: 44 }, (_, i) => ({
+      const dotCount = isTouch ? 24 : 44;
+      const dots = Array.from({ length: dotCount }, (_, i) => ({
         x: Math.random() * window.innerWidth,
         y: Math.random() * window.innerHeight,
         r: 0.9 + Math.random() * 1.9,
@@ -56,13 +64,15 @@ export function initFaceLoader({ onComplete } = {}) {
 
       const drawParticles = () => {
         if (finished) return;
-        ctx.clearRect(0, 0, particleCanvas.width, particleCanvas.height);
+        const vw = window.innerWidth;
+        const vh = window.innerHeight;
+        ctx.clearRect(0, 0, vw, vh);
         dots.forEach((d) => {
           d.x += d.vx;
           d.y += d.vy;
           if (d.y < -10) {
-            d.y = particleCanvas.height + 10;
-            d.x = Math.random() * particleCanvas.width;
+            d.y = vh + 10;
+            d.x = Math.random() * vw;
           }
           ctx.beginPath();
           ctx.arc(d.x, d.y, d.r, 0, Math.PI * 2);
