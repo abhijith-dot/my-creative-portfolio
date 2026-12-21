@@ -437,8 +437,8 @@ export function initLusionStage(canvas) {
     return { setScrollProgress: () => {}, destroy: () => {} };
   }
 
-  // Cap mobile DPR at 1.5x for ~44% fewer shaded pixels on mid/low-end phones while staying crisp
-  const maxDpr = isCoarsePointer ? 1.5 : 2;
+  // Cap mobile DPR at 1.25x (31% fewer shaded pixels than 1.5x, 61% fewer than 2x) while staying crisp
+  const maxDpr = isCoarsePointer ? 1.25 : 2;
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, maxDpr));
   renderer.setSize(window.innerWidth, window.innerHeight, false);
   renderer.setClearColor(0x091e63, 1);
@@ -494,8 +494,11 @@ export function initLusionStage(canvas) {
       uniform float uUseBands;
       uniform float uHighQuality;
 
+      // Branchless ALU hash (eliminates 24–32 sin() calls per pixel on mobile GPUs)
       float hash(vec2 p) {
-        return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453123);
+        vec3 p3 = fract(vec3(p.xyx) * 0.1031);
+        p3 += dot(p3, p3.yzx + 33.33);
+        return fract((p3.x + p3.y) * p3.z);
       }
 
       float noise(vec2 p) {
@@ -503,7 +506,7 @@ export function initLusionStage(canvas) {
         vec2 f = fract(p);
         vec2 u = f * f * (3.0 - 2.0 * f);
         return mix(
-          mix(hash(i + vec2(0.0, 0.0)), hash(i + vec2(1.0, 0.0)), u.x),
+          mix(hash(i), hash(i + vec2(1.0, 0.0)), u.x),
           mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), u.x),
           u.y
         );
@@ -514,7 +517,7 @@ export function initLusionStage(canvas) {
         float a = 0.5;
         mat2 rot = mat2(0.8, 0.6, -0.6, 0.8);
         for (int i = 0; i < 4; i++) {
-          if (i == 3 && uHighQuality < 0.5) break;
+          if (i >= 2 && uHighQuality < 0.5) break;
           v += a * noise(p);
           p = rot * p * 2.02;
           a *= 0.5;
@@ -547,7 +550,9 @@ export function initLusionStage(canvas) {
         vec2 mouseDelta = (vUv - uMouse) * aspect;
         float dist = length(mouseDelta);
 
-        float warp = fbm(st * 0.9 + vec2(uPhase * 0.06, -uScroll * 0.9));
+        float warp = uHighQuality > 0.5
+          ? fbm(st * 0.9 + vec2(uPhase * 0.06, -uScroll * 0.9))
+          : 0.5 + 0.3 * sin(st.x * 1.4 + uScroll * 2.2) * cos(st.y * 1.2 - uPhase * 0.12);
         float mist = fbm(st * 1.18 + vec2(warp * 0.42 + uPhase * 0.12, uScroll * 2.05));
         float wave = fbm(st * 1.72 - mouseDelta * exp(-dist * 2.2) * 0.32 + vec2(-uPhase * 0.09, uGradientDir * 0.58 + warp * 0.3));
 
@@ -946,6 +951,9 @@ export function initLusionStage(canvas) {
 
   let cachedBands = null;
   let lastScrollY = window.scrollY || 0;
+  let lastBandSy = -1;
+  let lastBodyW = 0;
+  let lastBodyH = 0;
   let lastW = window.innerWidth;
   let lastH = window.innerHeight;
   let lastAspect = lastW / Math.max(lastH, 1);
@@ -994,6 +1002,7 @@ export function initLusionStage(canvas) {
       b2ExitStart: ex.bottom - Math.max(ex.pb * 0.56, 26),
       b2ExitEnd: co.top + Math.max(co.pt * 0.56, 30)
     };
+    lastBandSy = -1;
   };
 
   const scheduleMeasure = () => {
@@ -1007,7 +1016,12 @@ export function initLusionStage(canvas) {
 
   measureSectionBounds();
   const bodyObserver = typeof ResizeObserver !== 'undefined'
-    ? new ResizeObserver(() => {
+    ? new ResizeObserver((entries) => {
+        const rect = entries[0]?.contentRect;
+        if (!rect) return;
+        if (Math.abs(rect.width - lastBodyW) < 1 && Math.abs(rect.height - lastBodyH) < 1) return;
+        lastBodyW = rect.width;
+        lastBodyH = rect.height;
         scheduleMeasure();
       })
     : null;
@@ -1055,7 +1069,7 @@ export function initLusionStage(canvas) {
 
   const handleNativeScroll = () => {
     const nowY = window.scrollY || window.pageYOffset || 0;
-    if (Math.abs(nowY - lastScrollY) > 0.5) {
+    if (Math.abs(nowY - lastScrollY) > 1.0) {
       lastScrollY = nowY;
       scheduleTick();
     }
@@ -1097,7 +1111,8 @@ export function initLusionStage(canvas) {
     const myDelta = targetMouseY - smoothMouseY;
 
     if (!reducedMotion) {
-      const scrollEase = expLerp(isCoarsePointer ? 0.22 : 0.11);
+      // Responsive fast-flick lock on touch devices so 3D keeps up with rapid gestures & reversals
+      const scrollEase = expLerp(isCoarsePointer ? 0.56 : 0.14);
       const pointerEase = expLerp(0.085);
       smoothScroll += scrollDelta * scrollEase;
       smoothMouseX += mxDelta * pointerEase;
@@ -1126,20 +1141,23 @@ export function initLusionStage(canvas) {
 
     if (cachedBands) {
       const sy = window.scrollY || window.pageYOffset || 0;
-      const vh = Math.max(window.innerHeight || 1, 1);
-      const toUvY = (docY) => 1.0 - (docY - sy) / vh;
-      bgUniforms.uBand1.value.set(
-        toUvY(cachedBands.b1EnterStart),
-        toUvY(cachedBands.b1EnterEnd),
-        toUvY(cachedBands.b1ExitStart),
-        toUvY(cachedBands.b1ExitEnd)
-      );
-      bgUniforms.uBand2.value.set(
-        toUvY(cachedBands.b2EnterStart),
-        toUvY(cachedBands.b2EnterEnd),
-        toUvY(cachedBands.b2ExitStart),
-        toUvY(cachedBands.b2ExitEnd)
-      );
+      if (Math.abs(sy - lastBandSy) > 0.5) {
+        lastBandSy = sy;
+        const vh = Math.max(lastH || 1, 1);
+        const toUvY = (docY) => 1.0 - (docY - sy) / vh;
+        bgUniforms.uBand1.value.set(
+          toUvY(cachedBands.b1EnterStart),
+          toUvY(cachedBands.b1EnterEnd),
+          toUvY(cachedBands.b1ExitStart),
+          toUvY(cachedBands.b1ExitEnd)
+        );
+        bgUniforms.uBand2.value.set(
+          toUvY(cachedBands.b2EnterStart),
+          toUvY(cachedBands.b2EnterEnd),
+          toUvY(cachedBands.b2ExitStart),
+          toUvY(cachedBands.b2ExitEnd)
+        );
+      }
       bgUniforms.uUseBands.value = 1.0;
     } else {
       bgUniforms.uUseBands.value = 0.0;

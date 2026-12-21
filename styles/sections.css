@@ -734,8 +734,13 @@
   }
 }
 
-.marquee-shell:focus-within .marquee-track {
+.marquee-shell:focus-within .marquee-track,
+.marquee-shell.is-offscreen .marquee-track {
   animation-play-state: paused;
+}
+
+.marquee-shell.is-offscreen .marquee-track {
+  will-change: auto;
 }
 
 @keyframes marqueeLoop {
@@ -1357,8 +1362,12 @@
   .marquee-shell {
     overflow: hidden;
     touch-action: pan-y pinch-zoom;
-    -webkit-mask-image: linear-gradient(90deg, transparent 0%, #000 4%, #000 96%, transparent 100%);
-    mask-image: linear-gradient(90deg, transparent 0%, #000 4%, #000 96%, transparent 100%);
+    -webkit-mask-image: none;
+    mask-image: none;
+  }
+
+  .artwork-frame {
+    box-shadow: 0 8px 18px rgba(9, 14, 48, 0.28);
   }
 
   .marquee-track {
@@ -1445,10 +1454,19 @@
   }
 }
 
-/* Mobile GPU optimization: eliminate stacked heavy blur passes over live WebGL during scroll */
+/* Mobile GPU optimization: eliminate stacked heavy blur & alpha mask passes over live WebGL during scroll */
 @media (max-width: 860px), (hover: none) and (pointer: coarse) {
   .site-header::before {
     backdrop-filter: blur(6px);
+  }
+
+  .marquee-shell {
+    -webkit-mask-image: none;
+    mask-image: none;
+  }
+
+  .artwork-frame {
+    box-shadow: 0 8px 18px rgba(9, 14, 48, 0.28);
   }
 
   .skill-row,

@@ -56,7 +56,7 @@ export function initModalViewer() {
     if (categoryEl) categoryEl.textContent = item.category || 'Portfolio Work';
     if (titleEl) titleEl.textContent = item.title;
     if (descEl) descEl.textContent = item.description;
-    if (toolsEl) toolsEl.textContent = item.tools || 'Not specified on Behance';
+    if (toolsEl) toolsEl.textContent = item.tools || '—';
     if (behanceLinkEl) behanceLinkEl.href = item.behanceUrl;
 
     stageEl.innerHTML = '';

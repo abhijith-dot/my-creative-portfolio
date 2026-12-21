@@ -24,7 +24,11 @@ export function createArtworkCard(item, _unusedLabel, onSelect, options = {}) {
   img.src = item.thumbnail || item.image;
   img.alt = `${item.title} — ${item.category}`;
   img.loading = options.eager ? 'eager' : 'lazy';
-  img.decoding = options.eager ? 'sync' : 'async';
+  // Always decode asynchronously so large portfolio images never block scroll/animation frames
+  img.decoding = 'async';
+  if (isDuplicate && 'fetchPriority' in img) {
+    img.fetchPriority = 'low';
+  }
   frame.appendChild(img);
 
   if (isVideo) {

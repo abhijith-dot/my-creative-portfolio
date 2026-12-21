@@ -30,17 +30,18 @@ export function initScrollChoreography(lusionStage) {
     if (w <= 1024) return 0.58;
     return 1;
   };
-  const scrubVal = (desktopVal, touchVal) => (isCoarsePointer ? touchVal : desktopVal);
+  const scrubVal = (desktopVal) => (isCoarsePointer ? true : desktopVal);
+  const showProgressRail = () => window.innerWidth > 860 && !isLandscapePhone();
 
   // Master Scroll Progress -> 3D WebGL Polarity/Chapters + Edge Scroll Rail
   ScrollTrigger.create({
     trigger: 'main',
     start: 'top top',
     end: 'bottom bottom',
-    scrub: scrubVal(0.25, 0.12),
+    scrub: scrubVal(0.22),
     invalidateOnRefresh: true,
     onUpdate: (self) => {
-      if (progressFillEl) {
+      if (progressFillEl && showProgressRail()) {
         progressFillEl.style.height = `${(self.progress * 100).toFixed(2)}%`;
       }
       if (lusionStage && typeof lusionStage.setScrollProgress === 'function') {
@@ -61,7 +62,7 @@ export function initScrollChoreography(lusionStage) {
           if (extra > 60) return `+=${Math.round(extra * 0.92)}`;
           return `+=${Math.round(window.innerHeight * (isLandscapePhone() ? 0.85 : 0.72))}`;
         },
-        scrub: scrubVal(0.3, 0.15),
+        scrub: scrubVal(0.28),
         invalidateOnRefresh: true
       }
     });
@@ -75,7 +76,7 @@ export function initScrollChoreography(lusionStage) {
       .fromTo('.hero-scroll-bar', { y: 0, opacity: 1 }, { y: 14, opacity: 0, ease: 'none' }, 0);
   }
 
-  // 02. ABOUT ME: Bidirectional Clip-Path Portrait Curtain Reveal + Editorial Copy Drift
+  // 02. ABOUT ME: Bidirectional Curtain Reveal (GPU transform on touch, clip-path on desktop) + Copy Drift
   const aboutSection = document.getElementById('about');
   if (aboutSection) {
     const aboutPortrait = document.getElementById('about-portrait-wrap');
@@ -84,9 +85,11 @@ export function initScrollChoreography(lusionStage) {
     if (aboutPortrait) {
       gsap.fromTo(
         aboutPortrait,
-        { clipPath: 'inset(12% 0% 0% 0%)', scale: 0.94, y: () => (isLandscapePhone() ? 22 : 44) },
+        isCoarsePointer
+          ? { scale: 0.94, y: () => (isLandscapePhone() ? 18 : 34), opacity: 0.86 }
+          : { clipPath: 'inset(12% 0% 0% 0%)', scale: 0.94, y: () => (isLandscapePhone() ? 22 : 44) },
         {
-          clipPath: 'inset(0% 0% 0% 0%)',
+          ...(isCoarsePointer ? { opacity: 1 } : { clipPath: 'inset(0% 0% 0% 0%)' }),
           scale: 1,
           y: () => (isLandscapePhone() ? -6 : -16),
           ease: 'none',
@@ -94,7 +97,7 @@ export function initScrollChoreography(lusionStage) {
             trigger: aboutSection,
             start: 'top 94%',
             end: () => (isLandscapePhone() ? 'top 46%' : 'top 38%'),
-            scrub: scrubVal(0.68, 0.25),
+            scrub: scrubVal(0.65),
             invalidateOnRefresh: true
           }
         }
@@ -113,7 +116,7 @@ export function initScrollChoreography(lusionStage) {
             trigger: aboutSection,
             start: 'top 94%',
             end: 'top 66%',
-            scrub: scrubVal(0.65, 0.25),
+            scrub: scrubVal(0.6),
             invalidateOnRefresh: true
           }
         }
@@ -121,12 +124,12 @@ export function initScrollChoreography(lusionStage) {
     }
   }
 
-  // 03–06. CREATIVE SHOWCASE & PROJECTS UNIFIED HORIZONTAL GALLERIES
+  // 03–06. CREATIVE SHOWCASE & PROJECTS UNIFIED HORIZONTAL GALLERIES (Single non-competing trigger per marquee)
   const allBandHeaders = document.querySelectorAll('#showcase .band-header, #projects .band-header');
   allBandHeaders.forEach((header) => {
     gsap.fromTo(
       header,
-      { y: () => (isLandscapePhone() ? 16 : 28), opacity: 0.8 },
+      { y: () => (isLandscapePhone() ? 14 : 26), opacity: 0.82 },
       {
         y: 0,
         opacity: 1,
@@ -135,7 +138,7 @@ export function initScrollChoreography(lusionStage) {
           trigger: header,
           start: 'top 96%',
           end: 'top 72%',
-          scrub: scrubVal(0.6, 0.22),
+          scrub: scrubVal(0.55),
           invalidateOnRefresh: true
         }
       }
@@ -147,41 +150,27 @@ export function initScrollChoreography(lusionStage) {
   );
   allMarquees.forEach((host, idx) => {
     const dir = idx % 2 === 0 ? 1 : -1;
-
-    gsap.fromTo(
-      host,
-      { scale: 0.95, y: () => (isLandscapePhone() ? 16 : 26) },
-      {
-        scale: 1,
-        y: 0,
-        ease: 'none',
-        scrollTrigger: {
-          trigger: host,
-          start: 'top 96%',
-          end: 'top 68%',
-          scrub: scrubVal(0.65, 0.22),
-          invalidateOnRefresh: true
-        }
-      }
-    );
-
-    const shell = host.querySelector('.marquee-shell') || host;
-    // Skip horizontal container drift on phones so vertical thumb momentum never fights sideways motion
     const drift = () => (window.innerWidth <= 640 || isLandscapePhone() ? 0 : window.innerWidth <= 1024 ? 26 : 56);
-    gsap.fromTo(
-      shell,
-      { x: () => dir * drift() },
-      {
-        x: () => dir * -drift(),
-        ease: 'none',
-        scrollTrigger: {
-          trigger: host,
-          start: 'top bottom',
-          end: 'bottom top',
-          scrub: scrubVal(0.7, 0.25),
-          invalidateOnRefresh: true
-        }
+
+    const tl = gsap.timeline({
+      scrollTrigger: {
+        trigger: host,
+        start: 'top bottom',
+        end: 'bottom top',
+        scrub: scrubVal(0.6),
+        invalidateOnRefresh: true
       }
+    });
+
+    tl.fromTo(
+      host,
+      { scale: 0.96, y: () => (isLandscapePhone() ? 12 : 22), x: () => dir * drift() },
+      { scale: 1, y: 0, x: 0, ease: 'none', duration: 0.45 },
+      0
+    ).to(
+      host,
+      { x: () => dir * -drift(), ease: 'none', duration: 0.55 },
+      0.45
     );
   });
 
@@ -192,7 +181,7 @@ export function initScrollChoreography(lusionStage) {
       const sign = idx % 2 === 0 ? -1 : 1;
       gsap.fromTo(
         row,
-        { x: () => sign * (window.innerWidth <= 640 ? 0 : 22 * getScale()), y: () => (window.innerWidth <= 640 ? 16 : 0), opacity: 0.84 },
+        { x: () => sign * (window.innerWidth <= 640 ? 0 : 22 * getScale()), y: () => (window.innerWidth <= 640 ? 14 : 0), opacity: 0.85 },
         {
           x: 0,
           y: 0,
@@ -202,7 +191,7 @@ export function initScrollChoreography(lusionStage) {
             trigger: row,
             start: 'top 96%',
             end: 'top 78%',
-            scrub: scrubVal(0.55, 0.2),
+            scrub: scrubVal(0.5),
             invalidateOnRefresh: true
           }
         }
@@ -216,7 +205,7 @@ export function initScrollChoreography(lusionStage) {
     expSection.querySelectorAll('.cred-row').forEach((row) => {
       gsap.fromTo(
         row,
-        { y: () => (isLandscapePhone() ? 22 : 40), opacity: 0.8 },
+        { y: () => (isLandscapePhone() ? 20 : 36), opacity: 0.82 },
         {
           y: 0,
           opacity: 1,
@@ -225,7 +214,7 @@ export function initScrollChoreography(lusionStage) {
             trigger: row,
             start: 'top 96%',
             end: 'top 70%',
-            scrub: scrubVal(0.65, 0.22),
+            scrub: scrubVal(0.58),
             invalidateOnRefresh: true
           }
         }
@@ -237,7 +226,7 @@ export function initScrollChoreography(lusionStage) {
   document.querySelectorAll('.section-header').forEach((header) => {
     gsap.fromTo(
       header,
-      { y: () => (isLandscapePhone() ? 18 : 30), opacity: 0.78 },
+      { y: () => (isLandscapePhone() ? 16 : 28), opacity: 0.8 },
       {
         y: 0,
         opacity: 1,
@@ -246,7 +235,7 @@ export function initScrollChoreography(lusionStage) {
           trigger: header,
           start: 'top 96%',
           end: 'top 72%',
-          scrub: scrubVal(0.6, 0.22),
+          scrub: scrubVal(0.55),
           invalidateOnRefresh: true
         }
       }
@@ -260,7 +249,7 @@ export function initScrollChoreography(lusionStage) {
     if (contactHeadline) {
       gsap.fromTo(
         contactHeadline,
-        { scale: 0.95, y: () => (isLandscapePhone() ? 18 : 32) },
+        { scale: 0.95, y: () => (isLandscapePhone() ? 18 : 30) },
         {
           scale: 1,
           y: 0,
@@ -269,7 +258,7 @@ export function initScrollChoreography(lusionStage) {
             trigger: contactSection,
             start: 'top 96%',
             end: () => (isLandscapePhone() ? 'top 76%' : 'top 72%'),
-            scrub: scrubVal(0.62, 0.22),
+            scrub: scrubVal(0.58),
             invalidateOnRefresh: true
           }
         }

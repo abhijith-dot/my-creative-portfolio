@@ -84,7 +84,7 @@ export const POSTER_WORKS = [
     category: 'Poster & Advertising Design',
     title: 'Apple AirPods Poster',
     image: './assets/portfolio/work_04.jpg',
-    tools: 'Not specified on Behance',
+    tools: 'Adobe Photoshop + AI',
     behanceUrl: 'https://www.behance.net/gallery/257884491/Apple-AirPods-Poster',
     description:
       'Photo-manipulation poster set against a bright blue gradient, depicting a levitating figure with repeating dispersion silhouettes beneath the headline "Less Noise. More You. Airpods." and an open AirPods case.'
@@ -95,7 +95,7 @@ export const POSTER_WORKS = [
     category: 'Poster & Advertising Design',
     title: 'Iron Man and Dr Doom Poster',
     image: './assets/portfolio/work_05.jpg',
-    tools: 'Not specified on Behance',
+    tools: 'Adobe Photoshop + AI',
     behanceUrl: 'https://www.behance.net/gallery/257884447/Iron-Man-and-Dr-Doom-Poster',
     description:
       'High-contrast split-screen illustration contrasting Tony Stark (Iron Man) on solid red with vertical "LEGEND" typography against Doctor Doom on deep green with vertical "DESPOT" typography.'
@@ -364,7 +364,7 @@ export const MOTION_VIDEOS = [
     duration: '0:10',
     thumbnail: './assets/portfolio/work_16.png',
     videoSrc: './assets/videos/vid_8.mp4',
-    tools: 'Adobe After Effects',
+    tools: 'Adobe After Effects (AE)',
     behanceUrl: 'https://www.behance.net/gallery/259797463/saas-animation',
     description:
       '10-second black-canvas kinetic sequence opening on gradient "Integrate" typography, transitioning through "Google Apps" icons and a glowing yellow sphere into a multi-color geometric "Google AI Suite" mark.'
@@ -377,7 +377,7 @@ export const MOTION_VIDEOS = [
     duration: '0:12',
     thumbnail: './assets/portfolio/work_18.png',
     videoSrc: './assets/videos/vid_9.mp4',
-    tools: 'Adobe After Effects',
+    tools: 'Adobe After Effects (AE)',
     behanceUrl: 'https://www.behance.net/gallery/257881351/SaaS-Animation-2',
     description:
       '12-second 3D perspective UI showcase animating a white Wise financial dashboard card as the sidebar, Spending bar chart, and category bars build sequentially inside a glowing border frame.'
@@ -390,7 +390,7 @@ export const MOTION_VIDEOS = [
     duration: '0:33',
     thumbnail: './assets/portfolio/work_20.png',
     videoSrc: './assets/videos/vid_10.mp4',
-    tools: 'Not specified on Behance',
+    tools: 'Adobe After Effects (AE)',
     behanceUrl: 'https://www.behance.net/gallery/257881183/Apple-Airpods-SaaS',
     description:
       '33-second product motion piece transitioning from a gradient feature card to four orbiting AirPods cases on black, a white technical spec breakdown, and an Apple "Think Different." end slate.'
@@ -403,7 +403,7 @@ export const MOTION_VIDEOS = [
     duration: '0:13',
     thumbnail: './assets/portfolio/work_21.png',
     videoSrc: './assets/videos/vid_11.mp4',
-    tools: 'Adobe After Effects',
+    tools: 'Adobe After Effects (AE)',
     behanceUrl: 'https://www.behance.net/gallery/257881169/SaaS-animation',
     description:
       '13-second tilted 3D UI animation assembling a Helpdesk analytics dashboard piece by piece—revealing the navigation sidebar, ticket KPI cards, three donut charts, and ticket history bars.'
@@ -416,7 +416,7 @@ export const MOTION_VIDEOS = [
     duration: '0:18',
     thumbnail: './assets/portfolio/work_22.png',
     videoSrc: './assets/videos/vid_12.mp4',
-    tools: 'Not specified on Behance',
+    tools: 'Adobe After Effects (AE)',
     behanceUrl: 'https://www.behance.net/gallery/255763753/saas-animation',
     description:
       '18-second animated UI walkthrough opening with "Welcome to chatgpt", typing "How do I make a website" into the prompt bar, displaying step-by-step output, and closing on the ChatGPT logo.'
