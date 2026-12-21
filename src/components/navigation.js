@@ -10,22 +10,35 @@ export function initNavigation() {
   const sections = Array.from(document.querySelectorAll('main section[id]'));
 
   let lastMenuOpener = null;
+  let focusTimer = null;
 
   const setMenuOpen = (open) => {
     if (!menuToggleBtn || !menuOverlay) return;
+    if (focusTimer !== null) {
+      window.clearTimeout(focusTimer);
+      focusTimer = null;
+    }
+
+    const isCurrentlyOpen = menuOverlay.classList.contains('is-open');
+    if (open === isCurrentlyOpen) return;
+
     menuOverlay.classList.toggle('is-open', open);
     menuOverlay.setAttribute('aria-hidden', String(!open));
+    menuToggleBtn.classList.toggle('is-open', open);
     menuToggleBtn.setAttribute('aria-expanded', String(open));
+    menuToggleBtn.setAttribute('aria-label', open ? 'Close navigation menu' : 'Open navigation menu');
     document.documentElement.classList.toggle('menu-open', open);
     document.body.classList.toggle('menu-open', open);
-
-    const labelSpan = menuToggleBtn.querySelector('.menu-toggle-text');
-    if (labelSpan) labelSpan.textContent = open ? 'Close' : 'Menu';
 
     if (open) {
       lastMenuOpener = menuToggleBtn;
       if (overlayLinks[0]) {
-        window.setTimeout(() => overlayLinks[0].focus({ preventScroll: true }), 40);
+        focusTimer = window.setTimeout(() => {
+          focusTimer = null;
+          if (menuOverlay.classList.contains('is-open')) {
+            overlayLinks[0].focus({ preventScroll: true });
+          }
+        }, 60);
       }
     } else if (lastMenuOpener) {
       lastMenuOpener.focus({ preventScroll: true });
@@ -71,8 +84,24 @@ export function initNavigation() {
     });
 
     window.addEventListener('keydown', (e) => {
-      if (e.key === 'Escape' && menuOverlay.classList.contains('is-open')) {
+      if (!menuOverlay.classList.contains('is-open')) return;
+      if (e.key === 'Escape') {
         setMenuOpen(false);
+        return;
+      }
+      // Keep keyboard focus trapped smoothly inside open menu + toggle button
+      if (e.key === 'Tab') {
+        const focusables = [menuToggleBtn, ...menuOverlay.querySelectorAll('a[href], button:not([disabled])')];
+        if (focusables.length === 0) return;
+        const first = focusables[0];
+        const last = focusables[focusables.length - 1];
+        if (e.shiftKey && document.activeElement === first) {
+          e.preventDefault();
+          last.focus();
+        } else if (!e.shiftKey && document.activeElement === last) {
+          e.preventDefault();
+          first.focus();
+        }
       }
     });
   }

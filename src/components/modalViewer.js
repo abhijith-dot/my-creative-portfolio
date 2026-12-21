@@ -1,11 +1,16 @@
 /**
  * Unified accessible modal viewer for Artwork, 3D Renders, and Motion Videos.
  * Supports inline HTML5 video playback (never autoplaying with sound), Play/Pause controls,
- * Escape/backdrop/Close dismissal, scroll position preservation, and direct Behance links.
+ * seamless < / > navigation within the opened item's gallery collection, Escape/backdrop/Close
+ * dismissal, scroll position preservation, and direct Behance links.
  */
 export function initModalViewer() {
   const backdrop = document.getElementById('work-modal');
   const closeBtn = document.getElementById('modal-close-btn');
+  const navGroup = document.getElementById('modal-nav');
+  const prevBtn = document.getElementById('modal-prev-btn');
+  const nextBtn = document.getElementById('modal-next-btn');
+  const counterEl = document.getElementById('modal-counter');
   const categoryEl = document.getElementById('modal-category');
   const titleEl = document.getElementById('modal-title');
   const descEl = document.getElementById('modal-description');
@@ -19,7 +24,9 @@ export function initModalViewer() {
 
   let activeVideo = null;
   let lastTriggerEl = null;
-  let lastActionTs = 0;
+  let lastCloseTs = 0;
+  let activeCollection = null;
+  let activeIndex = -1;
 
   const stopActiveVideo = () => {
     if (activeVideo) {
@@ -30,28 +37,16 @@ export function initModalViewer() {
     }
   };
 
-  const close = () => {
-    if (!backdrop.classList.contains('is-open')) return;
-    lastActionTs = performance.now();
-    stopActiveVideo();
-    backdrop.classList.remove('is-open');
-    backdrop.setAttribute('aria-hidden', 'true');
-    document.documentElement.classList.remove('modal-open');
-    document.body.classList.remove('modal-open');
-    stageEl.innerHTML = '';
-
-    if (lastTriggerEl && typeof lastTriggerEl.focus === 'function') {
-      lastTriggerEl.focus({ preventScroll: true });
+  const syncNavUI = () => {
+    const hasCollection = Array.isArray(activeCollection) && activeCollection.length > 1 && activeIndex >= 0;
+    if (navGroup) navGroup.hidden = !hasCollection;
+    if (counterEl && hasCollection) {
+      counterEl.textContent = `${activeIndex + 1} / ${activeCollection.length}`;
     }
-    lastTriggerEl = null;
   };
 
-  const open = (item, triggerEl = null) => {
-    const now = performance.now();
-    if (now - lastActionTs < 220) return;
-    lastActionTs = now;
+  const renderItem = (item) => {
     stopActiveVideo();
-    lastTriggerEl = triggerEl;
 
     if (categoryEl) categoryEl.textContent = item.category || 'Portfolio Work';
     if (titleEl) titleEl.textContent = item.title;
@@ -132,6 +127,36 @@ export function initModalViewer() {
       stageEl.appendChild(img);
     }
 
+    syncNavUI();
+  };
+
+  const close = () => {
+    if (!backdrop.classList.contains('is-open')) return;
+    lastCloseTs = performance.now();
+    stopActiveVideo();
+    backdrop.classList.remove('is-open');
+    backdrop.setAttribute('aria-hidden', 'true');
+    document.documentElement.classList.remove('modal-open');
+    document.body.classList.remove('modal-open');
+    stageEl.innerHTML = '';
+    activeCollection = null;
+    activeIndex = -1;
+    syncNavUI();
+
+    if (lastTriggerEl && typeof lastTriggerEl.focus === 'function') {
+      lastTriggerEl.focus({ preventScroll: true });
+    }
+    lastTriggerEl = null;
+  };
+
+  const open = (item, triggerEl = null, collection = null, index = -1) => {
+    if (!backdrop.classList.contains('is-open') && performance.now() - lastCloseTs < 200) return;
+    lastTriggerEl = triggerEl;
+    activeCollection = Array.isArray(collection) && collection.length > 0 ? collection : null;
+    activeIndex = activeCollection ? (index >= 0 ? index : activeCollection.findIndex((it) => it.id === item.id)) : -1;
+
+    renderItem(item);
+
     backdrop.classList.add('is-open');
     backdrop.setAttribute('aria-hidden', 'false');
     document.documentElement.classList.add('modal-open');
@@ -142,6 +167,15 @@ export function initModalViewer() {
     }
   };
 
+  const stepCollection = (dir) => {
+    if (!Array.isArray(activeCollection) || activeCollection.length < 2 || activeIndex < 0) return;
+    const len = activeCollection.length;
+    activeIndex = (activeIndex + dir + len) % len;
+    renderItem(activeCollection[activeIndex]);
+  };
+
+  if (prevBtn) prevBtn.addEventListener('click', () => stepCollection(-1));
+  if (nextBtn) nextBtn.addEventListener('click', () => stepCollection(1));
   if (closeBtn) closeBtn.addEventListener('click', close);
 
   backdrop.addEventListener('click', (e) => {
@@ -149,8 +183,15 @@ export function initModalViewer() {
   });
 
   window.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape' && backdrop.classList.contains('is-open')) {
+    if (!backdrop.classList.contains('is-open')) return;
+    if (e.key === 'Escape') {
       close();
+    } else if (e.key === 'ArrowLeft') {
+      e.preventDefault();
+      stepCollection(-1);
+    } else if (e.key === 'ArrowRight') {
+      e.preventDefault();
+      stepCollection(1);
     }
   });
 

@@ -58,7 +58,10 @@ function bootstrapPortfolio() {
     container: document.getElementById('posters-marquee'),
     items: POSTER_WORKS,
     durationSeconds: 36,
-    createCard: (item, label, opts) => createArtworkCard(item, label, modal.open, { ...opts, eager: true })
+    prevBtn: document.getElementById('posters-prev-btn'),
+    nextBtn: document.getElementById('posters-next-btn'),
+    createCard: (item, label, opts) =>
+      createArtworkCard(item, label, (sel, btn) => modal.open(sel, btn, opts.collection, opts.index), { ...opts, eager: true })
   });
 
   // Section C2: Separate Sculptures Gallery (5 works — identical presentation & modal style)
@@ -67,7 +70,10 @@ function bootstrapPortfolio() {
     items: SCULPTURE_WORKS,
     durationSeconds: 34,
     reverse: true,
-    createCard: (item, label, opts) => createArtworkCard(item, label, modal.open, { ...opts, eager: true })
+    prevBtn: document.getElementById('sculptures-prev-btn'),
+    nextBtn: document.getElementById('sculptures-next-btn'),
+    createCard: (item, label, opts) =>
+      createArtworkCard(item, label, (sel, btn) => modal.open(sel, btn, opts.collection, opts.index), { ...opts, eager: true })
   });
 
   // Section C3: Traditional Portraits & Sketches (4 works)
@@ -75,7 +81,10 @@ function bootstrapPortfolio() {
     container: document.getElementById('portraits-marquee'),
     items: PORTRAIT_WORKS,
     durationSeconds: 32,
-    createCard: (item, label, opts) => createArtworkCard(item, label, modal.open, { ...opts, eager: true })
+    prevBtn: document.getElementById('portraits-prev-btn'),
+    nextBtn: document.getElementById('portraits-next-btn'),
+    createCard: (item, label, opts) =>
+      createArtworkCard(item, label, (sel, btn) => modal.open(sel, btn, opts.collection, opts.index), { ...opts, eager: true })
   });
 
   // Section D1: 3D Modelling, Fluid Simulation & Maya Renders (6 works — identical horizontal gallery)
@@ -84,7 +93,10 @@ function bootstrapPortfolio() {
     items: THREE_D_RENDERS,
     durationSeconds: 36,
     reverse: true,
-    createCard: (item, label, opts) => createArtworkCard(item, label, modal.open, { ...opts, eager: true })
+    prevBtn: document.getElementById('renders-prev-btn'),
+    nextBtn: document.getElementById('renders-next-btn'),
+    createCard: (item, label, opts) =>
+      createArtworkCard(item, label, (sel, btn) => modal.open(sel, btn, opts.collection, opts.index), { ...opts, eager: true })
   });
 
   // Section D2: Motion Graphics, SaaS Animations & Creative Edits (8 works — identical horizontal gallery)
@@ -92,7 +104,10 @@ function bootstrapPortfolio() {
     container: document.getElementById('videos-marquee'),
     items: MOTION_VIDEOS,
     durationSeconds: 46,
-    createCard: (item, label, opts) => createVideoCard(item, label, modal.open, { ...opts, eager: true })
+    prevBtn: document.getElementById('videos-prev-btn'),
+    nextBtn: document.getElementById('videos-next-btn'),
+    createCard: (item, label, opts) =>
+      createVideoCard(item, label, (sel, btn) => modal.open(sel, btn, opts.collection, opts.index), { ...opts, eager: true })
   });
 
   initScrollChoreography(lusionStage);

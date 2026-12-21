@@ -66,32 +66,85 @@
   overflow-wrap: anywhere;
 }
 
+.modal-header-controls {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+  flex-shrink: 0;
+}
+
+.modal-nav {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.modal-nav[hidden] {
+  display: none;
+}
+
+.modal-counter {
+  font-family: var(--font-rounded);
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  color: rgba(255, 248, 236, 0.8);
+  padding-inline: 0.25rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.modal-nav-btn,
 .modal-close {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
-  width: 42px;
-  height: 42px;
+  width: 40px;
+  height: 40px;
   border-radius: 50%;
   border: 1px solid rgba(255, 248, 236, 0.28);
   background: rgba(16, 52, 166, 0.5);
   color: var(--color-off-white);
-  font-size: 1.35rem;
+  font-family: var(--font-display);
+  font-size: 1.15rem;
   line-height: 1;
   cursor: pointer;
+  touch-action: manipulation;
   -webkit-tap-highlight-color: transparent;
-  transition: border-color var(--transition-fast), background-color var(--transition-fast), transform var(--transition-fast);
+  transition: border-color var(--transition-fast), background-color var(--transition-fast), color var(--transition-fast), transform var(--transition-fast);
 }
 
+.modal-close {
+  font-size: 1.35rem;
+}
+
+.modal-nav-btn:active,
 .modal-close:active {
-  transform: scale(0.94);
+  transform: scale(0.92);
 }
 
 @media (hover: hover) and (pointer: fine) {
+  .modal-nav-btn:hover {
+    border-color: var(--color-racing-yellow);
+    background: var(--color-racing-yellow);
+    color: var(--color-ink-charcoal);
+  }
+
   .modal-close:hover {
     border-color: var(--color-racing-yellow);
     background: var(--color-racing-red);
+  }
+}
+
+@media (hover: none), (pointer: coarse), (max-width: 640px) {
+  .modal-nav-btn,
+  .modal-close {
+    width: 42px;
+    height: 42px;
+  }
+
+  .modal-counter {
+    display: none;
   }
 }
 
