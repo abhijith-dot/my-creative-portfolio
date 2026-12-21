@@ -84,7 +84,7 @@ export const POSTER_WORKS = [
     category: 'Poster & Advertising Design',
     title: 'Apple AirPods Poster',
     image: './assets/portfolio/work_04.jpg',
-    tools: 'Adobe Photoshop + AI',
+    tools: 'Adobe Photoshop, Adobe Illustrator',
     behanceUrl: 'https://www.behance.net/gallery/257884491/Apple-AirPods-Poster',
     description:
       'Photo-manipulation poster set against a bright blue gradient, depicting a levitating figure with repeating dispersion silhouettes beneath the headline "Less Noise. More You. Airpods." and an open AirPods case.'
@@ -95,7 +95,7 @@ export const POSTER_WORKS = [
     category: 'Poster & Advertising Design',
     title: 'Iron Man and Dr Doom Poster',
     image: './assets/portfolio/work_05.jpg',
-    tools: 'Adobe Photoshop + AI',
+    tools: 'Adobe Photoshop, Adobe Illustrator',
     behanceUrl: 'https://www.behance.net/gallery/257884447/Iron-Man-and-Dr-Doom-Poster',
     description:
       'High-contrast split-screen illustration contrasting Tony Stark (Iron Man) on solid red with vertical "LEGEND" typography against Doctor Doom on deep green with vertical "DESPOT" typography.'
