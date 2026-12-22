@@ -3,6 +3,7 @@
  * plus deterministic scroll-position spy across Hero -> About -> Creative Showcase -> Projects -> Skills -> Contact.
  */
 export function initNavigation() {
+  const headerEl = document.querySelector('.site-header');
   const menuToggleBtn = document.getElementById('menu-toggle-btn');
   const menuOverlay = document.getElementById('menu-overlay');
   const inlineLinks = Array.from(document.querySelectorAll('.nav-link'));
@@ -11,8 +12,27 @@ export function initNavigation() {
 
   let lastMenuOpener = null;
   let focusTimer = null;
+  let pendingScrollRaf1 = null;
+  let pendingScrollRaf2 = null;
+  let pendingScrollTimer = null;
 
-  const setMenuOpen = (open) => {
+  const cancelPendingScroll = () => {
+    if (pendingScrollRaf1 !== null) {
+      cancelAnimationFrame(pendingScrollRaf1);
+      pendingScrollRaf1 = null;
+    }
+    if (pendingScrollRaf2 !== null) {
+      cancelAnimationFrame(pendingScrollRaf2);
+      pendingScrollRaf2 = null;
+    }
+    if (pendingScrollTimer !== null) {
+      window.clearTimeout(pendingScrollTimer);
+      pendingScrollTimer = null;
+    }
+  };
+
+  const setMenuOpen = (open, options = {}) => {
+    const { restoreFocus = true } = options;
     if (!menuToggleBtn || !menuOverlay) return;
     if (focusTimer !== null) {
       window.clearTimeout(focusTimer);
@@ -21,6 +41,10 @@ export function initNavigation() {
 
     const isCurrentlyOpen = menuOverlay.classList.contains('is-open');
     if (open === isCurrentlyOpen) return;
+
+    if (open) {
+      cancelPendingScroll();
+    }
 
     menuOverlay.classList.toggle('is-open', open);
     menuOverlay.setAttribute('aria-hidden', String(!open));
@@ -40,24 +64,77 @@ export function initNavigation() {
           }
         }, 60);
       }
-    } else if (lastMenuOpener) {
-      lastMenuOpener.focus({ preventScroll: true });
+    } else {
+      if (restoreFocus && lastMenuOpener) {
+        lastMenuOpener.focus({ preventScroll: true });
+      } else if (menuOverlay.contains(document.activeElement)) {
+        document.activeElement.blur();
+      }
       lastMenuOpener = null;
     }
   };
 
-  const scrollToHash = (e, link) => {
+  const getScrollTopForHash = (href) => {
+    if (href === '#home') return 0;
+    const targetEl = document.querySelector(href);
+    if (!targetEl) return null;
+    const navH = headerEl ? Math.round(headerEl.getBoundingClientRect().height) : 0;
+    const sy = window.scrollY || window.pageYOffset || 0;
+    const maxScroll = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
+    return Math.max(0, Math.min(maxScroll, Math.round(targetEl.getBoundingClientRect().top + sy - navH)));
+  };
+
+  const performScrollToHash = (href, instant = false) => {
+    const targetY = getScrollTopForHash(href);
+    if (targetY === null) return;
+    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const behavior = instant || reducedMotion ? 'instant' : 'smooth';
+    try {
+      window.scrollTo({ top: targetY, behavior });
+    } catch {
+      window.scrollTo(0, targetY);
+    }
+    const targetId = href.replace('#', '');
+    if (targetId) updateActiveAnchor(targetId);
+    if (instant) {
+      window.dispatchEvent(new Event('scroll'));
+      if (window.ScrollTrigger && typeof window.ScrollTrigger.update === 'function') {
+        window.ScrollTrigger.update();
+      }
+    }
+  };
+
+  const scrollToHash = (e, link, { fromMenu = false } = {}) => {
     const href = link.getAttribute('href');
     if (!href || !href.startsWith('#')) return;
     e.preventDefault();
-    if (href === '#home') {
-      window.scrollTo({ top: 0, behavior: 'smooth' });
+    cancelPendingScroll();
+
+    const isMobileOrTouch = window.matchMedia('(hover: none), (pointer: coarse)').matches || window.innerWidth <= 960;
+
+    if (!fromMenu) {
+      performScrollToHash(href, false);
       return;
     }
-    const targetEl = document.querySelector(href);
-    if (targetEl) {
-      targetEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    }
+
+    // Unlock root scroll container cleanly before scrolling so Android Chrome / iOS Safari never drop
+    // or stall navigation when exiting html/body overflow: hidden.
+    void document.documentElement.offsetHeight;
+    pendingScrollRaf1 = requestAnimationFrame(() => {
+      pendingScrollRaf1 = null;
+      pendingScrollRaf2 = requestAnimationFrame(() => {
+        pendingScrollRaf2 = null;
+        performScrollToHash(href, isMobileOrTouch);
+        if (menuOverlay) {
+          pendingScrollTimer = window.setTimeout(() => {
+            pendingScrollTimer = null;
+            if (!menuOverlay.classList.contains('is-open')) {
+              menuOverlay.scrollTop = 0;
+            }
+          }, 380);
+        }
+      });
+    });
   };
 
   inlineLinks.forEach((link) => {
@@ -78,8 +155,8 @@ export function initNavigation() {
 
     overlayLinks.forEach((link) => {
       link.addEventListener('click', (e) => {
-        setMenuOpen(false);
-        scrollToHash(e, link);
+        setMenuOpen(false, { restoreFocus: false });
+        scrollToHash(e, link, { fromMenu: true });
       });
     });
 

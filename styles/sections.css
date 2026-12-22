@@ -320,6 +320,7 @@
   border-bottom: 1px solid rgba(255, 248, 236, 0.2);
   color: var(--color-off-white);
   text-decoration: none;
+  touch-action: manipulation;
   -webkit-tap-highlight-color: transparent;
   transition: background-color var(--transition-fast), transform var(--transition-fast), color var(--transition-fast);
 }
