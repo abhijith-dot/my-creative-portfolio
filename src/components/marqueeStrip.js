@@ -1,12 +1,18 @@
-// Shared IntersectionObserver pauses offscreen marquee tracks so hidden galleries burn 0 GPU cycles
+// Shared IntersectionObserver pauses offscreen auto-slideshows so hidden galleries burn 0 CPU cycles
+const activeMarquees = new Set();
 let sharedObserver = null;
+
 function getMarqueeObserver() {
   if (sharedObserver || typeof IntersectionObserver === 'undefined') return sharedObserver;
   sharedObserver = new IntersectionObserver(
     (entries) => {
       for (let i = 0; i < entries.length; i++) {
         const entry = entries[i];
-        entry.target.classList.toggle('is-offscreen', !entry.isIntersecting);
+        const visible = entry.isIntersecting;
+        entry.target.classList.toggle('is-offscreen', !visible);
+        if (entry.target.__marqueeCtrl) {
+          entry.target.__marqueeCtrl.setVisible(visible);
+        }
       }
     },
     { rootMargin: '220px 0px', threshold: 0 }
@@ -14,10 +20,67 @@ function getMarqueeObserver() {
   return sharedObserver;
 }
 
+// Single shared rAF loop advances all visible strips smoothly at native 60/90/120/144 Hz
+let tickerRaf = null;
+let tickerLastTs = 0;
+let isTabHidden = typeof document !== 'undefined' ? document.hidden : false;
+
+function stopTicker() {
+  if (tickerRaf !== null) {
+    cancelAnimationFrame(tickerRaf);
+    tickerRaf = null;
+  }
+  tickerLastTs = 0;
+}
+
+function tickMarquees(now) {
+  tickerRaf = null;
+  if (isTabHidden) {
+    tickerLastTs = 0;
+    return;
+  }
+  const dt = tickerLastTs > 0 ? Math.min(Math.max((now - tickerLastTs) / 1000, 0.001), 0.05) : 1 / 60;
+  tickerLastTs = now;
+
+  let anyVisible = false;
+  activeMarquees.forEach((ctrl) => {
+    if (ctrl.isVisible()) {
+      anyVisible = true;
+      ctrl.tick(now, dt);
+    }
+  });
+
+  if (anyVisible && !isTabHidden) {
+    tickerRaf = requestAnimationFrame(tickMarquees);
+  } else {
+    tickerLastTs = 0;
+  }
+}
+
+function ensureTicker() {
+  if (!isTabHidden && tickerRaf === null && activeMarquees.size > 0) {
+    tickerRaf = requestAnimationFrame(tickMarquees);
+  }
+}
+
+if (typeof document !== 'undefined') {
+  document.addEventListener('visibilitychange', () => {
+    isTabHidden = document.hidden;
+    if (isTabHidden) {
+      stopTicker();
+    } else {
+      ensureTicker();
+    }
+  });
+}
+
 /**
- * Renders a seamless, gap-free infinite horizontal filmstrip with quick < / > navigation.
- * Clicking < or > captures the exact live translateX position (zero jump), transitions smoothly
- * by one full card step via GPU transform, and wraps seamlessly across first <-> last.
+ * Renders a seamless, infinitely looping horizontal gallery combining:
+ * 1. Real native horizontal scrolling (overflow-x: auto) for mobile touch, trackpad swipe, & wheel.
+ * 2. Smooth desktop mouse click-and-drag scrolling (suppressing accidental clicks after drags).
+ * 3. Quick < / > navigation buttons with eased card-step transitions & ArrowLeft/ArrowRight support.
+ * 4. Float-accumulated delta-time auto-slideshow that pauses when offscreen or interacted with,
+ *    never pauses behind an open modal, and seamlessly resumes from the exact scroll position.
  */
 export function renderMarqueeStrip({
   container,
@@ -50,284 +113,299 @@ export function renderMarqueeStrip({
   container.innerHTML = '';
   container.appendChild(track);
 
+  const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const fineHoverMedia = window.matchMedia('(hover: hover) and (pointer: fine)');
+
+  let visible = false;
+  let loopW = 0;
+  let stepW = 280;
+  let virtualX = 0;
+  let lastAppliedX = 0;
+  let pausedUntil = 0;
+  let isHovered = false;
+  let isTouchActive = false;
+  let isMouseDragging = false;
+  let isProgrammaticWrap = false;
+  let stepRaf = null;
+  let suppressNextClick = false;
+  let suppressTimer = null;
+
+  const measure = () => {
+    const firstCard = track.firstElementChild;
+    const gap = parseFloat(getComputedStyle(track).columnGap || getComputedStyle(track).gap) || 24;
+    const cardW = firstCard ? firstCard.getBoundingClientRect().width : 260;
+    stepW = cardW + gap;
+    loopW = Math.max(track.scrollWidth * 0.5, stepW);
+  };
+
+  const wrapVal = (x) => {
+    if (loopW <= 0) return x;
+    let nx = x % loopW;
+    if (nx < 0) nx += loopW;
+    return nx;
+  };
+
+  const applyScrollLeft = (x) => {
+    isProgrammaticWrap = true;
+    container.scrollLeft = x;
+    lastAppliedX = container.scrollLeft;
+    isProgrammaticWrap = false;
+  };
+
+  const cancelStepAnim = () => {
+    if (stepRaf !== null) {
+      cancelAnimationFrame(stepRaf);
+      stepRaf = null;
+    }
+  };
+
+  const pauseAutoBriefly = (ms = 1100) => {
+    pausedUntil = Math.max(pausedUntil, performance.now() + ms);
+  };
+
+  const initPosition = () => {
+    measure();
+    if (reverse && loopW > 0 && container.scrollLeft < 2) {
+      virtualX = loopW;
+      applyScrollLeft(virtualX);
+    } else {
+      virtualX = wrapVal(container.scrollLeft);
+      lastAppliedX = container.scrollLeft;
+    }
+  };
+
+  // Seamless wrapping on every native scroll (touch fling, trackpad swipe, wheel, mouse drag)
+  container.addEventListener(
+    'scroll',
+    () => {
+      if (isProgrammaticWrap || loopW <= 0) return;
+      const sl = container.scrollLeft;
+      const deltaFromAuto = Math.abs(sl - lastAppliedX);
+
+      if (sl >= loopW) {
+        const wrapped = sl - loopW;
+        applyScrollLeft(wrapped);
+        virtualX = wrapped;
+        if (deltaFromAuto > 1.5) pauseAutoBriefly(1200);
+      } else if (sl <= 0 && deltaFromAuto > 1.5) {
+        const wrapped = loopW;
+        applyScrollLeft(wrapped);
+        virtualX = wrapped;
+        pauseAutoBriefly(1200);
+      } else if (deltaFromAuto > 1.5) {
+        // Real user scroll took over — sync accumulator & yield auto-slideshow briefly.
+        // Never overwrite virtualX on rounded auto-scroll echo events (preserves 120 Hz sub-pixel glide!).
+        virtualX = sl;
+        lastAppliedX = sl;
+        pauseAutoBriefly(1200);
+      }
+    },
+    { passive: true }
+  );
+
+  // Touch lifecycle pauses auto-advance while finger is on screen (native compositor handles dragging!)
+  container.addEventListener(
+    'touchstart',
+    () => {
+      isTouchActive = true;
+      cancelStepAnim();
+      measure();
+      if (container.scrollLeft <= 1 && loopW > 0) {
+        virtualX = loopW;
+        applyScrollLeft(virtualX);
+      }
+      pauseAutoBriefly(1200);
+    },
+    { passive: true }
+  );
+  const onTouchEnd = () => {
+    isTouchActive = false;
+    pauseAutoBriefly(1200);
+  };
+  container.addEventListener('touchend', onTouchEnd, { passive: true });
+  container.addEventListener('touchcancel', onTouchEnd, { passive: true });
+
+  // Desktop hover pause (ignored when a modal is open so background keeps flowing smoothly)
+  container.addEventListener('pointerenter', (e) => {
+    if (e.pointerType === 'mouse' && fineHoverMedia.matches) isHovered = true;
+  });
+  container.addEventListener('pointerleave', (e) => {
+    if (e.pointerType === 'mouse') isHovered = false;
+  });
+
+  // Desktop mouse click-and-drag scrolling with click suppression after drags
+  let dragStartX = 0;
+  let dragStartScroll = 0;
+  let dragMoved = false;
+
+  container.addEventListener(
+    'click',
+    (e) => {
+      if (suppressNextClick) {
+        suppressNextClick = false;
+        if (suppressTimer !== null) {
+          window.clearTimeout(suppressTimer);
+          suppressTimer = null;
+        }
+        e.preventDefault();
+        e.stopPropagation();
+      }
+    },
+    true
+  );
+
+  container.addEventListener('pointerdown', (e) => {
+    if (e.pointerType !== 'mouse' || e.button !== 0) return;
+    cancelStepAnim();
+    measure();
+    isMouseDragging = true;
+    dragMoved = false;
+    dragStartX = e.clientX;
+    dragStartScroll = container.scrollLeft;
+  });
+
+  window.addEventListener('pointermove', (e) => {
+    if (!isMouseDragging || e.pointerType !== 'mouse') return;
+    const dx = e.clientX - dragStartX;
+    if (!dragMoved && Math.abs(dx) > 6) {
+      dragMoved = true;
+      container.classList.add('is-dragging');
+      suppressNextClick = true;
+      if (suppressTimer !== null) {
+        window.clearTimeout(suppressTimer);
+        suppressTimer = null;
+      }
+    }
+    if (!dragMoved) return;
+    e.preventDefault();
+    const next = wrapVal(dragStartScroll - dx);
+    applyScrollLeft(next);
+    virtualX = next;
+    pauseAutoBriefly(1200);
+  });
+
+  const endMouseDrag = () => {
+    if (!isMouseDragging) return;
+    isMouseDragging = false;
+    container.classList.remove('is-dragging');
+    if (dragMoved) {
+      dragMoved = false;
+      suppressTimer = window.setTimeout(() => {
+        suppressTimer = null;
+        suppressNextClick = false;
+      }, 120);
+      pauseAutoBriefly(1100);
+    }
+  };
+  window.addEventListener('pointerup', endMouseDrag);
+  window.addEventListener('pointercancel', endMouseDrag);
+
+  // Smooth eased < / > button navigation with seamless boundary wrapping
+  const step = (dir) => {
+    cancelStepAnim();
+    measure();
+    if (loopW <= 0) return;
+
+    const startX = wrapVal(container.scrollLeft);
+    const delta = dir > 0 ? stepW : -stepW;
+    const rawTarget = startX + delta;
+    pauseAutoBriefly(1550);
+
+    if (reducedMotion) {
+      const target = wrapVal(rawTarget);
+      applyScrollLeft(target);
+      virtualX = target;
+      return;
+    }
+
+    // Shift seamlessly by one loop width if crossing 0 so reverse stepping never hits a wall
+    const baseStart = rawTarget < 0 ? startX + loopW : startX;
+    const endX = baseStart + delta;
+    const dur = 420;
+    const t0 = performance.now();
+    const easeOutCubic = (t) => 1 - Math.pow(1 - t, 3);
+
+    const runStep = (now) => {
+      const p = Math.min(1, (now - t0) / dur);
+      const next = wrapVal(baseStart + (endX - baseStart) * easeOutCubic(p));
+      applyScrollLeft(next);
+      virtualX = next;
+      if (p < 1) {
+        stepRaf = requestAnimationFrame(runStep);
+      } else {
+        stepRaf = null;
+        pauseAutoBriefly(1100);
+      }
+    };
+    stepRaf = requestAnimationFrame(runStep);
+  };
+
+  const onKeyNav = (e) => {
+    if (e.key === 'ArrowLeft') {
+      e.preventDefault();
+      step(-1);
+    } else if (e.key === 'ArrowRight') {
+      e.preventDefault();
+      step(1);
+    }
+  };
+
+  if (prevBtn) {
+    prevBtn.addEventListener('click', () => step(-1));
+    prevBtn.addEventListener('keydown', onKeyNav);
+  }
+  if (nextBtn) {
+    nextBtn.addEventListener('click', () => step(1));
+    nextBtn.addEventListener('keydown', onKeyNav);
+  }
+
+  // Controller registered on shared 60/90/120/144 Hz ticker
+  const ctrl = {
+    isVisible: () => visible,
+    setVisible: (v) => {
+      visible = v;
+      if (v) {
+        measure();
+        ensureTicker();
+      }
+    },
+    tick: (now, dt) => {
+      if (reducedMotion || loopW <= 0 || isTouchActive || isMouseDragging || stepRaf !== null) return;
+      if (now < pausedUntil) return;
+
+      const modalOpen = document.body.classList.contains('modal-open');
+      if (!modalOpen) {
+        if (isHovered && fineHoverMedia.matches) return;
+        try {
+          if (container.matches(':has(:focus-visible)')) return;
+        } catch {}
+      }
+
+      const activeDur = window.innerWidth <= 640 ? durationSeconds * 1.15 : durationSeconds;
+      const speed = (loopW / Math.max(activeDur, 1)) * (reverse ? -1 : 1);
+      virtualX = wrapVal(virtualX + speed * dt);
+      applyScrollLeft(virtualX);
+    }
+  };
+
+  container.__marqueeCtrl = ctrl;
+  activeMarquees.add(ctrl);
+
+  const onResize = () => {
+    measure();
+    virtualX = wrapVal(container.scrollLeft);
+  };
+  window.addEventListener('resize', onResize, { passive: true });
+  window.addEventListener('orientationchange', () => window.setTimeout(onResize, 220), { passive: true });
+  window.addEventListener('load', initPosition);
+  requestAnimationFrame(initPosition);
+
   const observer = getMarqueeObserver();
   if (observer) {
     container.classList.add('is-offscreen');
     observer.observe(container);
-  }
-
-  if (prevBtn || nextBtn) {
-    let isStepping = false;
-    let currentX = 0;
-    let lastWidth = window.innerWidth;
-    let resumeTimer = null;
-    let momentumRaf = null;
-    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-
-    const getMetrics = () => {
-      const firstCard = track.firstElementChild;
-      const gap = parseFloat(getComputedStyle(track).columnGap || getComputedStyle(track).gap) || 24;
-      const cardW = firstCard ? firstCard.getBoundingClientRect().width : 260;
-      const loopW = Math.max(track.scrollWidth * 0.5, cardW + gap);
-      return { stepW: cardW + gap, loopW };
-    };
-
-    const applyInstantX = (x) => {
-      track.classList.add('is-stepping-instant');
-      track.style.transform = `translate3d(${x.toFixed(2)}px, 0, 0)`;
-      // Force single style commit so the subsequent animated move transitions smoothly from wrapped position
-      void track.offsetWidth;
-      track.classList.remove('is-stepping-instant');
-    };
-
-    const normalizeX = (x, loopW) => {
-      let nx = x;
-      while (nx > 0) nx -= loopW;
-      while (nx <= -loopW) nx += loopW;
-      return nx;
-    };
-
-    const clearResumeTimer = () => {
-      if (resumeTimer !== null) {
-        window.clearTimeout(resumeTimer);
-        resumeTimer = null;
-      }
-    };
-
-    const stopMomentum = () => {
-      if (momentumRaf !== null) {
-        cancelAnimationFrame(momentumRaf);
-        momentumRaf = null;
-      }
-    };
-
-    const enterManualMode = () => {
-      const metrics = getMetrics();
-      if (!isStepping) {
-        const liveMat = new DOMMatrixReadOnly(getComputedStyle(track).transform);
-        currentX = normalizeX(liveMat.m41 || 0, metrics.loopW);
-        isStepping = true;
-        track.style.animationDelay = '';
-        container.classList.add('is-stepping');
-        applyInstantX(currentX);
-      }
-      return metrics;
-    };
-
-    const resumeAutoMotion = () => {
-      resumeTimer = null;
-      if (!isStepping || reducedMotion) return;
-      const { loopW } = getMetrics();
-      const liveMat = new DOMMatrixReadOnly(getComputedStyle(track).transform);
-      const curX = normalizeX(Number.isFinite(liveMat.m41) ? liveMat.m41 : currentX, loopW);
-      const activeDur = window.innerWidth <= 640 ? durationSeconds * 1.15 : durationSeconds;
-      const progress = Math.max(0, Math.min(0.9999, (-curX) / Math.max(loopW, 1)));
-      const phase = reverse ? (1 - progress) % 1 : progress;
-
-      // Seamlessly hand back to GPU marqueeLoop at the exact pixel offset (zero jump)
-      isStepping = false;
-      track.classList.remove('is-stepping-instant');
-      container.classList.remove('is-stepping', 'is-dragging');
-      track.style.animationDelay = `${-(phase * activeDur).toFixed(3)}s`;
-      track.style.transform = '';
-      void track.offsetWidth;
-    };
-
-    const scheduleResume = () => {
-      clearResumeTimer();
-      if (!reducedMotion) {
-        resumeTimer = window.setTimeout(resumeAutoMotion, 1100);
-      }
-    };
-
-    const step = (dir) => {
-      stopMomentum();
-      const { stepW, loopW } = enterManualMode();
-
-      // Seamlessly wrap within [-loopW, 0] before gliding so boundaries never rewind visually
-      const target = currentX + (dir > 0 ? -stepW : stepW);
-      if (target < -loopW) {
-        currentX += loopW;
-        applyInstantX(currentX);
-      } else if (target > 0) {
-        currentX -= loopW;
-        applyInstantX(currentX);
-      }
-
-      currentX = currentX + (dir > 0 ? -stepW : stepW);
-      track.style.transform = `translate3d(${currentX.toFixed(2)}px, 0, 0)`;
-      scheduleResume();
-    };
-
-    // Native-feeling horizontal touch drag with momentum fling & seamless infinite wrapping
-    let dragState = 'idle'; // 'idle' | 'pending' | 'horizontal' | 'vertical'
-    let startX = 0;
-    let startY = 0;
-    let lastX = 0;
-    let lastTs = 0;
-    let velocityX = 0;
-    let cachedLoopW = 0;
-    let suppressNextClick = false;
-    let suppressTimer = null;
-
-    container.addEventListener(
-      'click',
-      (e) => {
-        if (suppressNextClick) {
-          suppressNextClick = false;
-          if (suppressTimer !== null) {
-            window.clearTimeout(suppressTimer);
-            suppressTimer = null;
-          }
-          e.preventDefault();
-          e.stopPropagation();
-        }
-      },
-      true
-    );
-
-    container.addEventListener(
-      'touchstart',
-      (e) => {
-        if (e.touches.length !== 1) {
-          dragState = 'idle';
-          return;
-        }
-        const t = e.touches[0];
-        stopMomentum();
-        clearResumeTimer();
-        startX = t.clientX;
-        startY = t.clientY;
-        lastX = t.clientX;
-        lastTs = performance.now();
-        velocityX = 0;
-        dragState = 'pending';
-      },
-      { passive: true }
-    );
-
-    container.addEventListener(
-      'touchmove',
-      (e) => {
-        if (dragState === 'idle' || dragState === 'vertical' || e.touches.length !== 1) return;
-        const t = e.touches[0];
-        const totalDx = t.clientX - startX;
-        const totalDy = t.clientY - startY;
-
-        if (dragState === 'pending') {
-          if (Math.abs(totalDy) > 8 && Math.abs(totalDy) > Math.abs(totalDx) * 1.1) {
-            dragState = 'vertical';
-            return;
-          }
-          if (Math.abs(totalDx) > 8 && Math.abs(totalDx) >= Math.abs(totalDy)) {
-            dragState = 'horizontal';
-            cachedLoopW = enterManualMode().loopW;
-            container.classList.add('is-dragging');
-            lastX = t.clientX;
-            lastTs = performance.now();
-            suppressNextClick = true;
-            if (suppressTimer !== null) {
-              window.clearTimeout(suppressTimer);
-              suppressTimer = null;
-            }
-          } else {
-            return;
-          }
-        }
-
-        if (e.cancelable) e.preventDefault();
-        const now = performance.now();
-        const dx = t.clientX - lastX;
-        const dt = Math.max(now - lastTs, 1);
-        lastX = t.clientX;
-        lastTs = now;
-
-        const instV = Math.max(-2.4, Math.min(2.4, dx / dt));
-        velocityX = velocityX * 0.35 + instV * 0.65;
-        currentX = normalizeX(currentX + dx, cachedLoopW);
-        track.style.transform = `translate3d(${currentX.toFixed(2)}px, 0, 0)`;
-      },
-      { passive: false }
-    );
-
-    const endTouchDrag = () => {
-      if (dragState !== 'horizontal') {
-        dragState = 'idle';
-        if (isStepping) scheduleResume();
-        return;
-      }
-      dragState = 'idle';
-      container.classList.remove('is-dragging');
-
-      // Keep click guard just long enough to swallow the synthetic tap fired on touchend
-      suppressTimer = window.setTimeout(() => {
-        suppressTimer = null;
-        suppressNextClick = false;
-      }, 140);
-
-      if (Math.abs(velocityX) > 0.08 && cachedLoopW > 0) {
-        let prevNow = performance.now();
-        const coast = (now) => {
-          const dt = Math.min(Math.max(now - prevNow, 1), 50);
-          prevNow = now;
-          currentX = normalizeX(currentX + velocityX * dt, cachedLoopW);
-          track.style.transform = `translate3d(${currentX.toFixed(2)}px, 0, 0)`;
-          velocityX *= Math.pow(0.92, (dt / 1000) * 60);
-
-          if (Math.abs(velocityX) > 0.04) {
-            momentumRaf = requestAnimationFrame(coast);
-          } else {
-            momentumRaf = null;
-            scheduleResume();
-          }
-        };
-        momentumRaf = requestAnimationFrame(coast);
-      } else {
-        scheduleResume();
-      }
-    };
-
-    container.addEventListener('touchend', endTouchDrag, { passive: true });
-    container.addEventListener('touchcancel', endTouchDrag, { passive: true });
-
-    const onKeyNav = (e) => {
-      if (e.key === 'ArrowLeft') {
-        e.preventDefault();
-        step(-1);
-      } else if (e.key === 'ArrowRight') {
-        e.preventDefault();
-        step(1);
-      }
-    };
-
-    if (prevBtn) {
-      prevBtn.addEventListener('click', () => step(-1));
-      prevBtn.addEventListener('keydown', onKeyNav);
-    }
-    if (nextBtn) {
-      nextBtn.addEventListener('click', () => step(1));
-      nextBtn.addEventListener('keydown', onKeyNav);
-    }
-
-    // Re-normalize step position cleanly on orientation change or significant width change
-    const syncOnResize = () => {
-      if (!isStepping) return;
-      const nowW = window.innerWidth;
-      if (Math.abs(nowW - lastWidth) <= 2) return;
-      lastWidth = nowW;
-      const { loopW } = getMetrics();
-      currentX = normalizeX(currentX, loopW);
-      applyInstantX(currentX);
-    };
-    window.addEventListener('resize', syncOnResize, { passive: true });
-    window.addEventListener('orientationchange', () => {
-      window.setTimeout(() => {
-        if (!isStepping) return;
-        lastWidth = window.innerWidth;
-        const { loopW } = getMetrics();
-        currentX = normalizeX(currentX, loopW);
-        applyInstantX(currentX);
-      }, 220);
-    }, { passive: true });
+  } else {
+    visible = true;
+    ensureTicker();
   }
 }

@@ -869,15 +869,26 @@
   }
 }
 
-/* Continuous Horizontal Filmstrip */
+/* Continuous Horizontal Filmstrip (Native Horizontal Scroll + Seamless Auto-Slideshow) */
 .marquee-shell {
   position: relative;
-  overflow: hidden;
+  display: block;
+  width: 100%;
   max-width: 100%;
-  touch-action: pan-y pinch-zoom;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior-x: contain;
+  touch-action: pan-x pan-y pinch-zoom;
   padding-block: 0.95rem;
   -webkit-mask-image: linear-gradient(90deg, transparent 0%, rgba(0, 0, 0, 0.48) 3%, #000 7%, #000 93%, rgba(0, 0, 0, 0.48) 97%, transparent 100%);
   mask-image: linear-gradient(90deg, transparent 0%, rgba(0, 0, 0, 0.48) 3%, #000 7%, #000 93%, rgba(0, 0, 0, 0.48) 97%, transparent 100%);
+}
+
+.marquee-shell::-webkit-scrollbar {
+  display: none;
 }
 
 .marquee-track {
@@ -885,21 +896,16 @@
   align-items: flex-start;
   gap: 1.75rem;
   width: max-content;
-  will-change: transform;
-  animation: marqueeLoop var(--marquee-duration, 42s) linear infinite;
 }
 
-.marquee-shell.is-stepping .marquee-track {
-  animation: none;
-  will-change: transform;
-  transition: transform 460ms var(--ease-cinematic);
-}
+@media (hover: hover) and (pointer: fine) {
+  .marquee-shell {
+    cursor: grab;
+  }
 
-.marquee-shell.is-stepping .marquee-track.is-stepping-instant,
-.marquee-shell.is-dragging .marquee-track {
-  animation: none;
-  will-change: transform;
-  transition: none !important;
+  .marquee-shell.is-dragging {
+    cursor: grabbing;
+  }
 }
 
 .marquee-shell.is-dragging {
@@ -907,28 +913,8 @@
   -webkit-user-select: none;
 }
 
-.marquee-shell.is-reverse .marquee-track {
-  animation-direction: reverse;
-}
-
-@media (hover: hover) and (pointer: fine) {
-  body:not(.modal-open) .marquee-shell:hover .marquee-track {
-    animation-play-state: paused;
-  }
-}
-
-body:not(.modal-open) .marquee-shell:has(:focus-visible) .marquee-track,
-.marquee-shell.is-offscreen .marquee-track {
-  animation-play-state: paused;
-}
-
-.marquee-shell.is-offscreen .marquee-track {
-  will-change: auto;
-}
-
-@keyframes marqueeLoop {
-  from { transform: translate3d(0, 0, 0); }
-  to { transform: translate3d(-50%, 0, 0); }
+.marquee-shell.is-dragging .artwork-piece img {
+  pointer-events: none;
 }
 
 /* Unified Colourful Exhibition Card Geometry (Posters, Sculptures, Portraits, 3D Renders & Motion Videos) */
@@ -1543,8 +1529,9 @@ body:not(.modal-open) .marquee-shell:has(:focus-visible) .marquee-track,
   }
 
   .marquee-shell {
-    overflow: hidden;
-    touch-action: pan-y pinch-zoom;
+    overflow-x: auto;
+    overflow-y: hidden;
+    touch-action: pan-x pan-y pinch-zoom;
     -webkit-mask-image: none;
     mask-image: none;
   }
@@ -1555,7 +1542,6 @@ body:not(.modal-open) .marquee-shell:has(:focus-visible) .marquee-track,
 
   .marquee-track {
     gap: 1.15rem;
-    animation-duration: calc(var(--marquee-duration, 42s) * 1.15);
   }
 
   .artwork-piece {
