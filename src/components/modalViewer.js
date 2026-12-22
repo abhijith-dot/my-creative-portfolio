@@ -181,7 +181,11 @@ export function initModalViewer() {
         lastTriggerEl.focus({ preventScroll: true });
       } else {
         // Keep accessible focus position without triggering :focus-visible pause on mouse/touch close
+        // (and blur safely if a mobile/older engine ignores focusVisible: false)
         lastTriggerEl.focus({ preventScroll: true, focusVisible: false });
+        try {
+          if (lastTriggerEl.matches(':focus-visible')) lastTriggerEl.blur();
+        } catch {}
       }
     }
     lastTriggerEl = null;

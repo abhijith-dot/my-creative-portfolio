@@ -60,6 +60,8 @@ export function renderMarqueeStrip({
     let isStepping = false;
     let currentX = 0;
     let lastWidth = window.innerWidth;
+    let resumeTimer = null;
+    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
     const getMetrics = () => {
       const firstCard = track.firstElementChild;
@@ -84,12 +86,46 @@ export function renderMarqueeStrip({
       return nx;
     };
 
+    const clearResumeTimer = () => {
+      if (resumeTimer !== null) {
+        window.clearTimeout(resumeTimer);
+        resumeTimer = null;
+      }
+    };
+
+    const resumeAutoMotion = () => {
+      resumeTimer = null;
+      if (!isStepping || reducedMotion) return;
+      const { loopW } = getMetrics();
+      const liveMat = new DOMMatrixReadOnly(getComputedStyle(track).transform);
+      const curX = normalizeX(Number.isFinite(liveMat.m41) ? liveMat.m41 : currentX, loopW);
+      const activeDur = window.innerWidth <= 640 ? durationSeconds * 1.15 : durationSeconds;
+      const progress = Math.max(0, Math.min(0.9999, (-curX) / Math.max(loopW, 1)));
+      const phase = reverse ? (1 - progress) % 1 : progress;
+
+      // Seamlessly hand back to GPU marqueeLoop at the exact pixel offset (zero jump)
+      isStepping = false;
+      track.classList.remove('is-stepping-instant');
+      container.classList.remove('is-stepping');
+      track.style.animationDelay = `${-(phase * activeDur).toFixed(3)}s`;
+      track.style.transform = '';
+      void track.offsetWidth;
+    };
+
+    const scheduleResume = () => {
+      clearResumeTimer();
+      if (!reducedMotion) {
+        resumeTimer = window.setTimeout(resumeAutoMotion, 1100);
+      }
+    };
+
     const step = (dir) => {
       const { stepW, loopW } = getMetrics();
       if (!isStepping) {
         const liveMat = new DOMMatrixReadOnly(getComputedStyle(track).transform);
         currentX = normalizeX(liveMat.m41 || 0, loopW);
         isStepping = true;
+        track.style.animationDelay = '';
         container.classList.add('is-stepping');
         applyInstantX(currentX);
       }
@@ -106,6 +142,7 @@ export function renderMarqueeStrip({
 
       currentX = currentX + (dir > 0 ? -stepW : stepW);
       track.style.transform = `translate3d(${currentX.toFixed(2)}px, 0, 0)`;
+      scheduleResume();
     };
 
     const onKeyNav = (e) => {
