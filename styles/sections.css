@@ -895,8 +895,16 @@
   transition: transform 460ms var(--ease-cinematic);
 }
 
-.marquee-shell.is-stepping .marquee-track.is-stepping-instant {
+.marquee-shell.is-stepping .marquee-track.is-stepping-instant,
+.marquee-shell.is-dragging .marquee-track {
+  animation: none;
+  will-change: transform;
   transition: none !important;
+}
+
+.marquee-shell.is-dragging {
+  user-select: none;
+  -webkit-user-select: none;
 }
 
 .marquee-shell.is-reverse .marquee-track {

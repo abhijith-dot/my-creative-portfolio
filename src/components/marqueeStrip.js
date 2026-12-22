@@ -61,6 +61,7 @@ export function renderMarqueeStrip({
     let currentX = 0;
     let lastWidth = window.innerWidth;
     let resumeTimer = null;
+    let momentumRaf = null;
     const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
     const getMetrics = () => {
@@ -93,6 +94,26 @@ export function renderMarqueeStrip({
       }
     };
 
+    const stopMomentum = () => {
+      if (momentumRaf !== null) {
+        cancelAnimationFrame(momentumRaf);
+        momentumRaf = null;
+      }
+    };
+
+    const enterManualMode = () => {
+      const metrics = getMetrics();
+      if (!isStepping) {
+        const liveMat = new DOMMatrixReadOnly(getComputedStyle(track).transform);
+        currentX = normalizeX(liveMat.m41 || 0, metrics.loopW);
+        isStepping = true;
+        track.style.animationDelay = '';
+        container.classList.add('is-stepping');
+        applyInstantX(currentX);
+      }
+      return metrics;
+    };
+
     const resumeAutoMotion = () => {
       resumeTimer = null;
       if (!isStepping || reducedMotion) return;
@@ -106,7 +127,7 @@ export function renderMarqueeStrip({
       // Seamlessly hand back to GPU marqueeLoop at the exact pixel offset (zero jump)
       isStepping = false;
       track.classList.remove('is-stepping-instant');
-      container.classList.remove('is-stepping');
+      container.classList.remove('is-stepping', 'is-dragging');
       track.style.animationDelay = `${-(phase * activeDur).toFixed(3)}s`;
       track.style.transform = '';
       void track.offsetWidth;
@@ -120,15 +141,8 @@ export function renderMarqueeStrip({
     };
 
     const step = (dir) => {
-      const { stepW, loopW } = getMetrics();
-      if (!isStepping) {
-        const liveMat = new DOMMatrixReadOnly(getComputedStyle(track).transform);
-        currentX = normalizeX(liveMat.m41 || 0, loopW);
-        isStepping = true;
-        track.style.animationDelay = '';
-        container.classList.add('is-stepping');
-        applyInstantX(currentX);
-      }
+      stopMomentum();
+      const { stepW, loopW } = enterManualMode();
 
       // Seamlessly wrap within [-loopW, 0] before gliding so boundaries never rewind visually
       const target = currentX + (dir > 0 ? -stepW : stepW);
@@ -144,6 +158,137 @@ export function renderMarqueeStrip({
       track.style.transform = `translate3d(${currentX.toFixed(2)}px, 0, 0)`;
       scheduleResume();
     };
+
+    // Native-feeling horizontal touch drag with momentum fling & seamless infinite wrapping
+    let dragState = 'idle'; // 'idle' | 'pending' | 'horizontal' | 'vertical'
+    let startX = 0;
+    let startY = 0;
+    let lastX = 0;
+    let lastTs = 0;
+    let velocityX = 0;
+    let cachedLoopW = 0;
+    let suppressNextClick = false;
+    let suppressTimer = null;
+
+    container.addEventListener(
+      'click',
+      (e) => {
+        if (suppressNextClick) {
+          suppressNextClick = false;
+          if (suppressTimer !== null) {
+            window.clearTimeout(suppressTimer);
+            suppressTimer = null;
+          }
+          e.preventDefault();
+          e.stopPropagation();
+        }
+      },
+      true
+    );
+
+    container.addEventListener(
+      'touchstart',
+      (e) => {
+        if (e.touches.length !== 1) {
+          dragState = 'idle';
+          return;
+        }
+        const t = e.touches[0];
+        stopMomentum();
+        clearResumeTimer();
+        startX = t.clientX;
+        startY = t.clientY;
+        lastX = t.clientX;
+        lastTs = performance.now();
+        velocityX = 0;
+        dragState = 'pending';
+      },
+      { passive: true }
+    );
+
+    container.addEventListener(
+      'touchmove',
+      (e) => {
+        if (dragState === 'idle' || dragState === 'vertical' || e.touches.length !== 1) return;
+        const t = e.touches[0];
+        const totalDx = t.clientX - startX;
+        const totalDy = t.clientY - startY;
+
+        if (dragState === 'pending') {
+          if (Math.abs(totalDy) > 8 && Math.abs(totalDy) > Math.abs(totalDx) * 1.1) {
+            dragState = 'vertical';
+            return;
+          }
+          if (Math.abs(totalDx) > 8 && Math.abs(totalDx) >= Math.abs(totalDy)) {
+            dragState = 'horizontal';
+            cachedLoopW = enterManualMode().loopW;
+            container.classList.add('is-dragging');
+            lastX = t.clientX;
+            lastTs = performance.now();
+            suppressNextClick = true;
+            if (suppressTimer !== null) {
+              window.clearTimeout(suppressTimer);
+              suppressTimer = null;
+            }
+          } else {
+            return;
+          }
+        }
+
+        if (e.cancelable) e.preventDefault();
+        const now = performance.now();
+        const dx = t.clientX - lastX;
+        const dt = Math.max(now - lastTs, 1);
+        lastX = t.clientX;
+        lastTs = now;
+
+        const instV = Math.max(-2.4, Math.min(2.4, dx / dt));
+        velocityX = velocityX * 0.35 + instV * 0.65;
+        currentX = normalizeX(currentX + dx, cachedLoopW);
+        track.style.transform = `translate3d(${currentX.toFixed(2)}px, 0, 0)`;
+      },
+      { passive: false }
+    );
+
+    const endTouchDrag = () => {
+      if (dragState !== 'horizontal') {
+        dragState = 'idle';
+        if (isStepping) scheduleResume();
+        return;
+      }
+      dragState = 'idle';
+      container.classList.remove('is-dragging');
+
+      // Keep click guard just long enough to swallow the synthetic tap fired on touchend
+      suppressTimer = window.setTimeout(() => {
+        suppressTimer = null;
+        suppressNextClick = false;
+      }, 140);
+
+      if (Math.abs(velocityX) > 0.08 && cachedLoopW > 0) {
+        let prevNow = performance.now();
+        const coast = (now) => {
+          const dt = Math.min(Math.max(now - prevNow, 1), 50);
+          prevNow = now;
+          currentX = normalizeX(currentX + velocityX * dt, cachedLoopW);
+          track.style.transform = `translate3d(${currentX.toFixed(2)}px, 0, 0)`;
+          velocityX *= Math.pow(0.92, (dt / 1000) * 60);
+
+          if (Math.abs(velocityX) > 0.04) {
+            momentumRaf = requestAnimationFrame(coast);
+          } else {
+            momentumRaf = null;
+            scheduleResume();
+          }
+        };
+        momentumRaf = requestAnimationFrame(coast);
+      } else {
+        scheduleResume();
+      }
+    };
+
+    container.addEventListener('touchend', endTouchDrag, { passive: true });
+    container.addEventListener('touchcancel', endTouchDrag, { passive: true });
 
     const onKeyNav = (e) => {
       if (e.key === 'ArrowLeft') {
