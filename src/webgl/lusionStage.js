@@ -950,6 +950,7 @@ export function initLusionStage(canvas) {
   };
 
   let cachedBands = null;
+  let cachedHeroFrame = null;
   let lastScrollY = window.scrollY || 0;
   let lastBandSy = -1;
   let lastBodyW = 0;
@@ -992,6 +993,21 @@ export function initLusionStage(canvas) {
     const ex = metrics(expEl);
     const co = metrics(contactEl);
 
+    const heroFrameEl = document.querySelector('.hero-stage-frame');
+    if (heroFrameEl) {
+      const hr = heroFrameEl.getBoundingClientRect();
+      cachedHeroFrame = {
+        left: hr.left,
+        right: hr.right,
+        width: hr.width,
+        height: hr.height,
+        docTop: hr.top + sy,
+        docBottom: hr.bottom + sy
+      };
+    } else {
+      cachedHeroFrame = null;
+    }
+
     cachedBands = {
       b1EnterStart: ab.top + 4,
       b1EnterEnd: ab.top + Math.max(ab.pt * 0.52, 26),
@@ -1030,14 +1046,15 @@ export function initLusionStage(canvas) {
   }
 
   const syncRendererSize = (force = false) => {
-    const w = window.innerWidth;
-    const h = window.innerHeight;
+    const rect = canvas.getBoundingClientRect();
+    const w = Math.max(1, Math.round(rect.width || window.innerWidth));
+    const h = Math.max(1, Math.round(rect.height || window.innerHeight));
     const isNowLandscape = w > h;
     const widthChanged = Math.abs(w - lastW) > 1;
     const orientChanged = isNowLandscape !== lastOrientationLandscape;
-    const heightJump = Math.abs(h - lastH) > 130;
+    const heightJump = isNowLandscape && h <= 540 ? Math.abs(h - lastH) > 20 : Math.abs(h - lastH) > 130;
 
-    // Ignore minor mobile URL-bar vertical resizes during scrolling to avoid scroll jank
+    // Ignore minor mobile URL-bar vertical resizes during portrait scrolling to avoid scroll jank
     if (!force && isCoarsePointer && !widthChanged && !orientChanged && !heightJump) {
       return;
     }
@@ -1083,6 +1100,9 @@ export function initLusionStage(canvas) {
   const orientMedia = typeof window.matchMedia === 'function' ? window.matchMedia('(orientation: landscape)') : null;
 
   window.addEventListener('resize', handleResize, { passive: true });
+  if (window.visualViewport && typeof window.visualViewport.addEventListener === 'function') {
+    window.visualViewport.addEventListener('resize', handleResize, { passive: true });
+  }
   window.addEventListener('orientationchange', handleOrientationChange, { passive: true });
   if (orientMedia && typeof orientMedia.addEventListener === 'function') {
     orientMedia.addEventListener('change', handleOrientationChange);
@@ -1125,12 +1145,13 @@ export function initLusionStage(canvas) {
     const k = sampleChapter(smoothScroll);
     const vw = lastW;
     const vh = Math.max(lastH, 1);
-    const isLandscapePhone = vh <= 520 && vw > vh;
+    const isLandscapePhone = vh <= 540 && vw > vh;
     const isMobilePortrait = !isLandscapePhone && vw < 640;
     const isTablet = !isLandscapePhone && !isMobilePortrait && vw <= 1024;
     const isNarrow = isMobilePortrait || (!isLandscapePhone && vw < 860);
     const xMult = isMobilePortrait ? 0.34 : isLandscapePhone ? 0.85 : isTablet ? 0.65 : 1.0;
     const touchDamp = isCoarsePointer ? 0.0 : 1.0;
+    const syNow = window.scrollY || window.pageYOffset || 0;
 
     bgUniforms.uPhase.value = interactionPhase;
     bgUniforms.uScroll.value = smoothScroll;
@@ -1165,7 +1186,7 @@ export function initLusionStage(canvas) {
 
     // Responsive camera adjustment across Desktop, Tablet, Mobile Portrait & Mobile Landscape
     const heroFade = 1.0 - smoothstep01(smoothScroll * 4.5);
-    const mobileDrop = isMobilePortrait ? heroFade * -1.48 : isLandscapePhone ? heroFade * -1.45 : isNarrow ? heroFade * -0.42 : 0.0;
+    const mobileDrop = isMobilePortrait ? heroFade * -1.48 : isLandscapePhone ? 0.0 : isNarrow ? heroFade * -0.42 : 0.0;
     const scrolledDepthPush = isMobilePortrait
       ? smoothstep01(smoothScroll * 3.0) * 2.4
       : isLandscapePhone
@@ -1179,16 +1200,44 @@ export function initLusionStage(canvas) {
       lastFov = targetFov;
       camera.updateProjectionMatrix();
     }
+    const effCamZ = k.camZ + (isMobilePortrait ? 2.8 : isLandscapePhone ? 1.85 : isTablet ? 1.15 : 0) + scrolledDepthPush;
     camera.position.set(
       k.camX * xMult + smoothMouseX * 0.42 * touchDamp,
       k.camY + smoothMouseY * 0.24 * touchDamp,
-      k.camZ + (isMobilePortrait ? 2.8 : isLandscapePhone ? 1.85 : isTablet ? 1.15 : 0) + scrolledDepthPush
+      effCamZ
     );
     camera.lookAt(
       k.lookX * xMult + smoothMouseX * 0.14 * touchDamp,
       k.lookY + smoothMouseY * 0.1 * touchDamp,
       0
     );
+
+    // Project .hero-stage-frame into 3D world space on mobile landscape so objects sit centered
+    // strictly inside the translucent box with uniform, un-squashed proportions on every aspect ratio
+    let landFrameBlend = 0.0;
+    let landWorldX = 0.0;
+    let landWorldY = k.clusterY * 0.58;
+    let landClusterScale = k.clusterScale * 0.62;
+    let landRibbonScale = k.ribbonScale * 0.64;
+    if (isLandscapePhone && cachedHeroFrame && cachedHeroFrame.height > 20 && heroFade > 0.001) {
+      const halfH = Math.tan(THREE.MathUtils.degToRad(targetFov * 0.5)) * effCamZ;
+      const halfW = halfH * lastAspect;
+      const frameCenterX = (cachedHeroFrame.left + cachedHeroFrame.right) * 0.5;
+      const frameCenterY = (cachedHeroFrame.docTop + cachedHeroFrame.docBottom) * 0.5 - syNow;
+      const ndcX = (2.0 * frameCenterX) / vw - 1.0;
+      const ndcY = 1.0 - (2.0 * frameCenterY) / vh;
+      const frameWorldH = (cachedHeroFrame.height / vh) * (2.0 * halfH);
+      const frameWorldW = (cachedHeroFrame.width / vw) * (2.0 * halfW);
+      landWorldX = k.camX * xMult + ndcX * halfW;
+      landWorldY = k.camY + ndcY * halfH;
+      // Full cluster height (~4.45 units) & width (~7.1 units); uniform scale preserves true 3D geometry
+      const fitH = (frameWorldH * 0.72) / 4.45;
+      const fitW = (frameWorldW * 0.78) / 7.1;
+      landClusterScale = Math.max(0.2, Math.min(0.56, Math.min(fitH, fitW)));
+      // Keep perspective-projected ribbon tails symmetrically tucked inside the glass box
+      landRibbonScale = Math.max(0.13, Math.min(0.26, (frameWorldH * 0.34) / 3.1));
+      landFrameBlend = heroFade;
+    }
 
     // Dynamic Studio Lights Follow Pointer & Chapter
     whiteKeyDir.intensity = k.whiteKey;
@@ -1198,12 +1247,15 @@ export function initLusionStage(canvas) {
     redPoint.position.set(3.8 - smoothMouseX * 3.0 * touchDamp, -1.0 - smoothMouseY * 1.8 * touchDamp, 4.2);
 
     // Sculpted Cluster Choreography + Magnetic Cursor Physics
-    const cScale = k.clusterScale * (isMobilePortrait ? 0.72 : isLandscapePhone ? 0.62 : isTablet ? 0.88 : 1.0);
-    const effectiveClusterY = isLandscapePhone ? k.clusterY * 0.58 : k.clusterY;
+    const baseCScale = k.clusterScale * (isMobilePortrait ? 0.72 : isLandscapePhone ? 0.62 : isTablet ? 0.88 : 1.0);
+    const cScale = baseCScale + (landClusterScale - baseCScale) * landFrameBlend;
+    const defaultClusterY = (isLandscapePhone ? k.clusterY * 0.58 : k.clusterY) + mobileDrop;
+    const effectiveClusterY = defaultClusterY + (landWorldY - defaultClusterY) * landFrameBlend;
+    const effectiveClusterX = landWorldX * landFrameBlend;
     clusterRoot.scale.setScalar(cScale);
     clusterRoot.position.set(
-      smoothMouseX * -0.16 * touchDamp,
-      effectiveClusterY + mobileDrop + smoothMouseY * -0.1 * touchDamp,
+      effectiveClusterX + smoothMouseX * -0.16 * touchDamp,
+      effectiveClusterY + smoothMouseY * -0.1 * touchDamp,
       0
     );
     clusterRoot.rotation.set(
@@ -1213,7 +1265,7 @@ export function initLusionStage(canvas) {
     );
 
     const worldCurX = smoothMouseX * 4.4;
-    const worldCurY = smoothMouseY * 2.6 + (effectiveClusterY + mobileDrop) * 0.45;
+    const worldCurY = smoothMouseY * 2.6 + effectiveClusterY * 0.45;
     const extraMobileSpread = isMobilePortrait ? smoothstep01(smoothScroll * 2.5) * 0.55 : isLandscapePhone ? smoothstep01(smoothScroll * 2.5) * 0.35 : 0.0;
     let objMoving = false;
 
@@ -1222,8 +1274,9 @@ export function initLusionStage(canvas) {
       const { spec, mesh } = item;
 
       const effSplit = k.split + extraMobileSpread;
-      const baseX = (spec.hero[0] + spec.split[0] * effSplit) * (isMobilePortrait ? 0.58 : isLandscapePhone ? 0.96 : isNarrow ? 0.72 : 1.0);
-      const baseY = (spec.hero[1] + spec.split[1] * effSplit) * (isLandscapePhone ? 0.76 : 1.0);
+      // Preserve true isotropic (1:1:1) constellation proportions in mobile landscape
+      const baseX = (spec.hero[0] + spec.split[0] * effSplit) * (isMobilePortrait ? 0.58 : isLandscapePhone ? 1.0 : isNarrow ? 0.72 : 1.0);
+      const baseY = (spec.hero[1] + spec.split[1] * effSplit) * 1.0;
       const baseZ = spec.hero[2] + spec.split[2] * (k.spreadZ + extraMobileSpread * 1.4);
 
       const dx = baseX - worldCurX;
@@ -1268,16 +1321,22 @@ export function initLusionStage(canvas) {
     const ribbonOpacityEase = 1.0 - k.lightMix * 0.42;
     ribbonMat.opacity = 0.8 * ribbonOpacityEase;
     accentCurveMat.opacity = 0.78 * ribbonOpacityEase;
-    ribbonGroup.scale.setScalar(k.ribbonScale * (isMobilePortrait ? 0.72 : isLandscapePhone ? 0.64 : isTablet ? 0.88 : 1.0));
+    const baseRScale = k.ribbonScale * (isMobilePortrait ? 0.72 : isLandscapePhone ? 0.64 : isTablet ? 0.88 : 1.0);
+    ribbonGroup.scale.setScalar(baseRScale + (landRibbonScale - baseRScale) * landFrameBlend);
+    const defaultRibbonY = (isLandscapePhone ? k.ribbonY * 0.58 : k.ribbonY) + mobileDrop * (isMobilePortrait || isLandscapePhone ? 0.92 : 0.68);
+    // Align z=-1 ribbon anchor along perspective ray to match .hero-stage-frame center cleanly
+    const rayScale = (effCamZ + 1.0) / Math.max(effCamZ, 0.1);
+    const landRibbonX = k.camX * xMult + (landWorldX - k.camX * xMult) * rayScale;
+    const landRibbonY = k.camY + (landWorldY - k.camY) * rayScale;
     ribbonGroup.position.set(
-      smoothMouseX * 0.24 * touchDamp,
-      (isLandscapePhone ? k.ribbonY * 0.58 : k.ribbonY) + mobileDrop * (isMobilePortrait || isLandscapePhone ? 0.92 : 0.68) + smoothMouseY * 0.18 * touchDamp,
+      landRibbonX * landFrameBlend + smoothMouseX * 0.24 * touchDamp,
+      defaultRibbonY + (landRibbonY - defaultRibbonY) * landFrameBlend + smoothMouseY * 0.18 * touchDamp,
       -1.0
     );
     ribbonGroup.rotation.set(
       smoothScroll * 0.62 + smoothMouseY * 0.05 * touchDamp,
       smoothMouseX * 0.08 * touchDamp,
-      k.ribbonRotZ
+      k.ribbonRotZ * (1.0 - landFrameBlend * 0.85)
     );
 
     // Subtle Pointer-Reactive Spatial Dust (skip buffer upload when stationary)
@@ -1345,6 +1404,9 @@ export function initLusionStage(canvas) {
       canvas.removeEventListener('webglcontextlost', handleContextLost);
       canvas.removeEventListener('webglcontextrestored', handleContextRestored);
       window.removeEventListener('resize', handleResize);
+      if (window.visualViewport && typeof window.visualViewport.removeEventListener === 'function') {
+        window.visualViewport.removeEventListener('resize', handleResize);
+      }
       window.removeEventListener('orientationchange', handleOrientationChange);
       if (orientMedia && typeof orientMedia.removeEventListener === 'function') {
         orientMedia.removeEventListener('change', handleOrientationChange);
