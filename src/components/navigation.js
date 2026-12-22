@@ -14,7 +14,15 @@ export function initNavigation() {
   let focusTimer = null;
   let pendingScrollRaf1 = null;
   let pendingScrollRaf2 = null;
+  let scrollAnimRaf = null;
   let pendingScrollTimer = null;
+
+  const cancelScrollAnim = () => {
+    if (scrollAnimRaf !== null) {
+      cancelAnimationFrame(scrollAnimRaf);
+      scrollAnimRaf = null;
+    }
+  };
 
   const cancelPendingScroll = () => {
     if (pendingScrollRaf1 !== null) {
@@ -25,11 +33,21 @@ export function initNavigation() {
       cancelAnimationFrame(pendingScrollRaf2);
       pendingScrollRaf2 = null;
     }
+    cancelScrollAnim();
     if (pendingScrollTimer !== null) {
       window.clearTimeout(pendingScrollTimer);
       pendingScrollTimer = null;
     }
   };
+
+  // Let manual touch/wheel/key scrolling immediately take control without fighting the transition
+  window.addEventListener('wheel', cancelScrollAnim, { passive: true });
+  window.addEventListener('touchstart', cancelScrollAnim, { passive: true });
+  window.addEventListener('keydown', (e) => {
+    if (['ArrowDown', 'ArrowUp', 'PageDown', 'PageUp', 'Home', 'End', ' '].includes(e.key)) {
+      cancelScrollAnim();
+    }
+  }, { passive: true });
 
   const setMenuOpen = (open, options = {}) => {
     const { restoreFocus = true } = options;
@@ -84,24 +102,62 @@ export function initNavigation() {
     return Math.max(0, Math.min(maxScroll, Math.round(targetEl.getBoundingClientRect().top + sy - navH)));
   };
 
-  const performScrollToHash = (href, instant = false) => {
-    const targetY = getScrollTopForHash(href);
-    if (targetY === null) return;
-    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const behavior = instant || reducedMotion ? 'instant' : 'smooth';
+  const setScrollTopInstant = (y) => {
     try {
-      window.scrollTo({ top: targetY, behavior });
+      window.scrollTo({ top: y, behavior: 'instant' });
     } catch {
-      window.scrollTo(0, targetY);
+      window.scrollTo(0, y);
     }
+  };
+
+  // Frame-rate-independent eased scroll (smoothly animates at 60/90/120 Hz and lands cleanly at exact pixel)
+  const animateScrollToHash = (href) => {
+    cancelScrollAnim();
+    const initialTarget = getScrollTopForHash(href);
+    if (initialTarget === null) return;
+
     const targetId = href.replace('#', '');
     if (targetId) updateActiveAnchor(targetId);
-    if (instant) {
+
+    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const startY = window.scrollY || window.pageYOffset || 0;
+    const dist = Math.abs(initialTarget - startY);
+
+    if (reducedMotion || dist < 2) {
+      setScrollTopInstant(initialTarget);
       window.dispatchEvent(new Event('scroll'));
       if (window.ScrollTrigger && typeof window.ScrollTrigger.update === 'function') {
         window.ScrollTrigger.update();
       }
+      return;
     }
+
+    const duration = Math.max(460, Math.min(980, 380 + Math.sqrt(dist) * 6.5));
+    const easeInOutCubic = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
+    const startTime = performance.now();
+
+    const step = (now) => {
+      const elapsed = now - startTime;
+      const progress = Math.min(1, elapsed / duration);
+      // Avoid per-frame layout reads during the glide; re-check live offset only on final settle
+      const nextY = startY + (initialTarget - startY) * easeInOutCubic(progress);
+
+      setScrollTopInstant(Math.round(nextY));
+
+      if (progress < 1) {
+        scrollAnimRaf = requestAnimationFrame(step);
+      } else {
+        scrollAnimRaf = null;
+        const finalTarget = getScrollTopForHash(href);
+        setScrollTopInstant(finalTarget !== null ? finalTarget : initialTarget);
+        window.dispatchEvent(new Event('scroll'));
+        if (window.ScrollTrigger && typeof window.ScrollTrigger.update === 'function') {
+          window.ScrollTrigger.update();
+        }
+      }
+    };
+
+    scrollAnimRaf = requestAnimationFrame(step);
   };
 
   const scrollToHash = (e, link, { fromMenu = false } = {}) => {
@@ -110,21 +166,19 @@ export function initNavigation() {
     e.preventDefault();
     cancelPendingScroll();
 
-    const isMobileOrTouch = window.matchMedia('(hover: none), (pointer: coarse)').matches || window.innerWidth <= 960;
-
     if (!fromMenu) {
-      performScrollToHash(href, false);
+      animateScrollToHash(href);
       return;
     }
 
-    // Unlock root scroll container cleanly before scrolling so Android Chrome / iOS Safari never drop
-    // or stall navigation when exiting html/body overflow: hidden.
+    // Unlock root scroll container cleanly before animating so Android Chrome / iOS Safari never drop
+    // or stall the glide when exiting html/body overflow: hidden.
     void document.documentElement.offsetHeight;
     pendingScrollRaf1 = requestAnimationFrame(() => {
       pendingScrollRaf1 = null;
       pendingScrollRaf2 = requestAnimationFrame(() => {
         pendingScrollRaf2 = null;
-        performScrollToHash(href, isMobileOrTouch);
+        animateScrollToHash(href);
         if (menuOverlay) {
           pendingScrollTimer = window.setTimeout(() => {
             pendingScrollTimer = null;
