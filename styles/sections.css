@@ -903,12 +903,12 @@
 }
 
 @media (hover: hover) and (pointer: fine) {
-  .marquee-shell:hover .marquee-track {
+  body:not(.modal-open) .marquee-shell:hover .marquee-track {
     animation-play-state: paused;
   }
 }
 
-.marquee-shell:focus-within .marquee-track,
+body:not(.modal-open) .marquee-shell:has(:focus-visible) .marquee-track,
 .marquee-shell.is-offscreen .marquee-track {
   animation-play-state: paused;
 }

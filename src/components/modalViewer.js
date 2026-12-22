@@ -27,6 +27,36 @@ export function initModalViewer() {
   let lastCloseTs = 0;
   let activeCollection = null;
   let activeIndex = -1;
+  let focusRaf = null;
+  let focusTimer = null;
+  let lastInputWasKeyboard = false;
+  let openedViaKeyboard = false;
+
+  document.addEventListener('pointerdown', () => {
+    lastInputWasKeyboard = false;
+  }, { capture: true, passive: true });
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Tab' || e.key === 'Enter' || e.key === ' ') {
+      lastInputWasKeyboard = true;
+    }
+  }, { capture: true, passive: true });
+
+  const clearPendingFocus = () => {
+    if (focusRaf !== null) {
+      cancelAnimationFrame(focusRaf);
+      focusRaf = null;
+    }
+    if (focusTimer !== null) {
+      window.clearTimeout(focusTimer);
+      focusTimer = null;
+    }
+  };
+
+  const focusCloseIfStillOutside = () => {
+    if (!closeBtn || !backdrop.classList.contains('is-open')) return;
+    if (backdrop.contains(document.activeElement)) return;
+    closeBtn.focus({ preventScroll: true, focusVisible: openedViaKeyboard });
+  };
 
   const stopActiveVideo = () => {
     if (activeVideo) {
@@ -130,8 +160,10 @@ export function initModalViewer() {
     syncNavUI();
   };
 
-  const close = () => {
+  const close = (fromKeyboard = false) => {
     if (!backdrop.classList.contains('is-open')) return;
+    clearPendingFocus();
+    const shouldRestoreFocusVisible = openedViaKeyboard || fromKeyboard === true;
     lastCloseTs = performance.now();
     stopActiveVideo();
     backdrop.classList.remove('is-open');
@@ -141,17 +173,28 @@ export function initModalViewer() {
     stageEl.innerHTML = '';
     activeCollection = null;
     activeIndex = -1;
+    openedViaKeyboard = false;
     syncNavUI();
 
     if (lastTriggerEl && typeof lastTriggerEl.focus === 'function') {
-      lastTriggerEl.focus({ preventScroll: true });
+      if (shouldRestoreFocusVisible) {
+        lastTriggerEl.focus({ preventScroll: true });
+      } else {
+        // Keep accessible focus position without triggering :focus-visible pause on mouse/touch close
+        lastTriggerEl.focus({ preventScroll: true, focusVisible: false });
+      }
     }
     lastTriggerEl = null;
   };
 
   const open = (item, triggerEl = null, collection = null, index = -1) => {
-    if (!backdrop.classList.contains('is-open') && performance.now() - lastCloseTs < 200) return;
-    lastTriggerEl = triggerEl;
+    const alreadyOpen = backdrop.classList.contains('is-open');
+    if (!alreadyOpen && performance.now() - lastCloseTs < 200) return;
+    clearPendingFocus();
+    if (!alreadyOpen) {
+      lastTriggerEl = triggerEl;
+      openedViaKeyboard = lastInputWasKeyboard;
+    }
     activeCollection = Array.isArray(collection) && collection.length > 0 ? collection : null;
     activeIndex = activeCollection ? (index >= 0 ? index : activeCollection.findIndex((it) => it.id === item.id)) : -1;
 
@@ -162,8 +205,18 @@ export function initModalViewer() {
     document.documentElement.classList.add('modal-open');
     document.body.classList.add('modal-open');
 
-    if (closeBtn) {
-      window.setTimeout(() => closeBtn.focus({ preventScroll: true }), 30);
+    if (closeBtn && !alreadyOpen) {
+      // Move focus out of any background marquee immediately once visibility commits,
+      // without ever stealing focus if the user already clicked < / > or closed the modal.
+      focusCloseIfStillOutside();
+      focusRaf = requestAnimationFrame(() => {
+        focusRaf = null;
+        focusCloseIfStillOutside();
+      });
+      focusTimer = window.setTimeout(() => {
+        focusTimer = null;
+        focusCloseIfStillOutside();
+      }, 60);
     }
   };
 
@@ -176,16 +229,16 @@ export function initModalViewer() {
 
   if (prevBtn) prevBtn.addEventListener('click', () => stepCollection(-1));
   if (nextBtn) nextBtn.addEventListener('click', () => stepCollection(1));
-  if (closeBtn) closeBtn.addEventListener('click', close);
+  if (closeBtn) closeBtn.addEventListener('click', (e) => close(e.detail === 0 && lastInputWasKeyboard));
 
   backdrop.addEventListener('click', (e) => {
-    if (e.target === backdrop) close();
+    if (e.target === backdrop) close(false);
   });
 
   window.addEventListener('keydown', (e) => {
     if (!backdrop.classList.contains('is-open')) return;
     if (e.key === 'Escape') {
-      close();
+      close(true);
     } else if (e.key === 'ArrowLeft') {
       e.preventDefault();
       stepCollection(-1);
